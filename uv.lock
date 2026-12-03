@@ -1779,6 +1779,7 @@ name = "parser-service"
 version = "0.1.0"
 source = { virtual = "src/services/parser_service" }
 dependencies = [
+    { name = "dotenv" },
     { name = "rq" },
     { name = "shared" },
 ]
@@ -1800,6 +1801,7 @@ worker = [
 [package.metadata]
 requires-dist = [
     { name = "docling", marker = "extra == 'worker'", specifier = ">=2.80.0" },
+    { name = "dotenv", specifier = ">=0.9.9" },
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.162.0" },
     { name = "openai", marker = "extra == 'worker'", specifier = ">=2.0.0" },
     { name = "rq", specifier = ">=3.0.0" },

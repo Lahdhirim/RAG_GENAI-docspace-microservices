@@ -2,8 +2,9 @@ services:
   db:
     image: mysql:26.10.0
     restart: always
-    env_file:
-      - ./.env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
     ports:
       - "3306:3306"
     volumes:
@@ -31,7 +32,9 @@ services:
       dockerfile: src/services/doc_manager_service/Dockerfile
     restart: always
     environment:
-      - ENV=production
+      MYSQL_HOST: ${MYSQL_HOST:-db}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      DATA_DIR: ${DATA_DIR:-/app/data}
     ports:
       - "8000:8000"
     depends_on:
@@ -41,7 +44,7 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ./data:/app/data
+      - ./data:${DATA_DIR:-/app/data}
 
   doc_manager_worker:
     build:
@@ -49,7 +52,10 @@ services:
       dockerfile: src/services/doc_manager_service/Dockerfile
     restart: always
     environment:
-      - ENV=production
+      MYSQL_HOST: ${MYSQL_HOST:-db}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      PARSER_SERVICE_URL: ${PARSER_SERVICE_URL:-http://parsing_api:8001}
+      DATA_DIR: ${DATA_DIR:-/app/data}
     command: ["python", "worker.py"]
     depends_on:
       db:
@@ -59,7 +65,7 @@ services:
     env_file:
       - ./.env
     volumes:
-      - ./data:/app/data
+      - ./data:${DATA_DIR:-/app/data}
 
   redis:
     image: redis:8.10.3-alpine
@@ -80,14 +86,17 @@ services:
       dockerfile: src/services/parser_service/Dockerfile.api
     restart: always
     environment:
-      - ENV=production
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      DATA_DIR: ${DATA_DIR:-/app/data}
     ports:
       - "8001:8001"
     depends_on:
       redis:
         condition: service_healthy
+    env_file:
+      - ./.env
     volumes:
-      - ./data:/app/data
+      - ./data:${DATA_DIR:-/app/data}
 
   parsing_worker:
     build:
@@ -95,7 +104,8 @@ services:
       dockerfile: src/services/parser_service/Dockerfile.worker
     restart: always
     environment:
-      - ENV=production
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      DATA_DIR: ${DATA_DIR:-/app/data}
     env_file:
       - ./.env
     deploy:
@@ -104,7 +114,7 @@ services:
       redis:
         condition: service_healthy
     volumes:
-      - ./data:/app/data
+      - ./data:${DATA_DIR:-/app/data}
 
   web_app:
     build:

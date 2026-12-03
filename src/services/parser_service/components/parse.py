@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import requests
+from config import DATA_DIR as DATA_ROOT
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
     VlmConvertOptions,
@@ -16,11 +17,7 @@ from utils.logger import create_logger
 logger = create_logger("parser_worker", "logs/parser_worker.log")
 
 # Config
-DATA_DIR = (
-    Path("/app/data/bronze")
-    if os.getenv("ENV") == "production"
-    else Path("data/bronze").resolve()
-)
+DATA_DIR = DATA_ROOT / "bronze"
 OUTPUT_DIR = DATA_DIR.parent / "silver"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 

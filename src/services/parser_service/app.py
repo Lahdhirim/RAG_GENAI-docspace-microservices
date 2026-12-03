@@ -1,8 +1,9 @@
 import os
 from datetime import datetime
-from pathlib import Path
 
 import redis
+from config import DATA_DIR as DATA_ROOT
+from config import REDIS_URL
 from fastapi import FastAPI
 from pydantic import BaseModel
 from rq import Queue
@@ -16,15 +17,10 @@ app = FastAPI()
 logger.info("[PARSER SERVICE] Starting parser service.")
 
 # Data directory
-DATA_DIR = (
-    Path("/app/data/bronze")
-    if os.getenv("ENV") == "production"
-    else Path("data/bronze").resolve()
-)
+DATA_DIR = DATA_ROOT / "bronze"
 
 # Redis service
-redis_host = "redis" if os.getenv("ENV") == "production" else "localhost"
-redis_conn = redis.Redis(host=redis_host, port=6379)
+redis_conn = redis.Redis.from_url(REDIS_URL)
 jobs_queue = Queue("parsing_jobs", connection=redis_conn)
 logger.info("[PARSER SERVICE] Connected to Redis and initialized jobs queue.")
 

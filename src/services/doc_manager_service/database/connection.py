@@ -1,23 +1,12 @@
-import os
-
 import mysql.connector
-from dotenv import load_dotenv
+from config import MYSQL_OPTIONS
 from utils.logger import create_logger
-
-load_dotenv()
 
 logger = create_logger("database", "logs/database.log")
 
-env = os.getenv("ENV", "development")
-host = "db" if env == "production" else "localhost"
+host = MYSQL_OPTIONS["host"]
 logger.info("[CONNECTION] Connecting to database host: %s", host)
-connection = mysql.connector.connect(
-    host=host,
-    user="root",
-    password=os.getenv("MYSQL_ROOT_PASSWORD"),
-    database=os.getenv("MYSQL_DATABASE"),
-    autocommit=True,
-)
+connection = mysql.connector.connect(**MYSQL_OPTIONS)
 
 
 if connection.is_connected():

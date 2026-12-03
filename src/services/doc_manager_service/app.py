@@ -1,23 +1,17 @@
-import os
 from pathlib import Path
 from threading import Lock
 from typing import Literal
 
+from config import DATA_DIR
 from database.queries import (
     get_document_query,
     get_documents_query,
     get_markdown_path_query,
     get_parsing_statuses_query,
 )
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi import Path as ApiPath
 from fastapi.responses import FileResponse
-
-load_dotenv()
-
-env = os.getenv("ENV", "development")
-data_path = "/app/data" if env == "production" else "data"
 
 app = FastAPI()
 database_lock = Lock()
@@ -74,7 +68,7 @@ def preview_document(
     if kind == "original":
         if not document.is_present:
             raise HTTPException(status_code=404, detail=unavailable)
-        root = Path(data_path) / "bronze"
+        root = DATA_DIR / "bronze"
         path = root / document.relative_path
         extension, media_type = ".pdf", "application/pdf"
     else:
@@ -82,7 +76,7 @@ def preview_document(
             stored_path = get_markdown_path_query(document_id, job_id)
         if not stored_path:
             raise HTTPException(status_code=404, detail=unavailable)
-        root = Path(data_path) / "silver"
+        root = DATA_DIR / "silver"
         path = Path(stored_path)
         extension, media_type = ".md", "text/plain"
 

@@ -116,6 +116,32 @@ Requirements are:
 
 5. **Open the application at http://localhost:4200.**
 
+#### Runtime Configuration
+
+The Python services read their connections and data directory from environment variables. Docker Compose supplies container defaults, so existing `.env` files with only the original three required values still work. `.env.example` lists the explicit Compose settings.
+
+| Variable | Compose default | Purpose |
+| --- | --- | --- |
+| `MYSQL_HOST` | `db` | MySQL server used by Document Manager. |
+| `MYSQL_PORT` | `3306` | MySQL port. |
+| `MYSQL_USER` | `root` | Application database user. |
+| `MYSQL_PASSWORD` | Falls back to `MYSQL_ROOT_PASSWORD` when unset | Application database password. |
+| `MYSQL_DATABASE` | Required | Application database name. |
+| `MYSQL_SSL_CA` | Unset | CA certificate file for verified TLS connections. |
+| `REDIS_URL` | `redis://redis:6379/0` | Redis connection shared by the parsing API and RQ workers. |
+| `PARSER_SERVICE_URL` | `http://parsing_api:8001` | Parser API address used by Document Manager. |
+| `DATA_DIR` | `/app/data` | Container directory containing `bronze/` and `silver/`. |
+
+Compose mounts `./data` at `DATA_DIR` in every backend container. If you change it, use an absolute container path and the same value for all services. Keep this path stable after parsing: existing jobs store absolute Markdown paths, so moving them requires updating their stored paths. `ENV` no longer selects backend hosts or paths; the current Angular development proxy still uses it.
+
+When running Python services directly on the host, use `MYSQL_HOST=localhost`, `REDIS_URL=redis://localhost:6379/0`, `PARSER_SERVICE_URL=http://127.0.0.1:8001`, and `DATA_DIR=data`. These are also the Python defaults when the variables are unset. Configure them in your environment or `.env` before starting the services.
+
+For a remote MySQL server, configure the application user's credentials and set `MYSQL_SSL_CA` to a CA certificate file available inside the service container. This enables certificate and hostname verification. `MYSQL_ROOT_PASSWORD` initializes the local Compose database; `MYSQL_PASSWORD` is only used by the application's connection. Setting `MYSQL_USER` and `MYSQL_PASSWORD` does not create the user; create it and grant its database permissions separately. For Compose, mount the CA file into both Document Manager containers before using `MYSQL_SSL_CA`.
+
+Use a `rediss://` URL with certificate verification for a TLS-enabled Redis server. URL-encode special characters in Redis credentials. The worker now starts through `parser_service/worker.py`, which reads the same `REDIS_URL` as the API.
+
+This configuration prepares remote connections; Azure resources and Foundry support are separate deployment steps. The current parser still uses OpenRouter.
+
 #### Persistent Data
 
 Original documents and generated Markdown files are stored in your local `data/` directory. Database and Redis data are stored in persistent Docker volumes.
