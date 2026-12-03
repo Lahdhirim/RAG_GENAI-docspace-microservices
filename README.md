@@ -118,29 +118,22 @@ Requirements are:
 
 #### Runtime Configuration
 
-The Python services read their connections and data directory from environment variables. Docker Compose supplies container defaults, so existing `.env` files with only the original three required values still work. `.env.example` lists the explicit Compose settings.
+Two YAML files define the backend settings:
 
-| Variable | Compose default | Purpose |
-| --- | --- | --- |
-| `MYSQL_HOST` | `db` | MySQL server used by Document Manager. |
-| `MYSQL_PORT` | `3306` | MySQL port. |
-| `MYSQL_USER` | `root` | Application database user. |
-| `MYSQL_PASSWORD` | Falls back to `MYSQL_ROOT_PASSWORD` when unset | Application database password. |
-| `MYSQL_DATABASE` | Required | Application database name. |
-| `MYSQL_SSL_CA` | Unset | CA certificate file for verified TLS connections. |
-| `REDIS_URL` | `redis://redis:6379/0` | Redis connection shared by the parsing API and RQ workers. |
-| `PARSER_SERVICE_URL` | `http://parsing_api:8001` | Parser API address used by Document Manager. |
-| `DATA_DIR` | `/app/data` | Container directory containing `bronze/` and `silver/`. |
+- `config/local.yaml`: MySQL, Redis and parser addresses for local Docker Compose.
+- `config/azure.yaml`: remote connections, with verified MySQL TLS and environment references for Azure addresses and credentials.
 
-Compose mounts `./data` at `DATA_DIR` in every backend container. If you change it, use an absolute container path and the same value for all services. Keep this path stable after parsing: existing jobs store absolute Markdown paths, so moving them requires updating their stored paths. `ENV` no longer selects backend hosts or paths; the current Angular development proxy still uses it.
+Each service has an `initialize_config()` function that loads its section from the selected file. The same initialization code runs in both environments. Only the settings in YAML change; `ENV` no longer selects backend connections or paths.
 
-When running Python services directly on the host, use `MYSQL_HOST=localhost`, `REDIS_URL=redis://localhost:6379/0`, `PARSER_SERVICE_URL=http://127.0.0.1:8001`, and `DATA_DIR=data`. These are also the Python defaults when the variables are unset. Configure them in your environment or `.env` before starting the services.
+Docker Compose selects `/app/config/local.yaml` by default and mounts `config/` read-only. The original three required `.env` values are enough to start locally. Edit the local YAML to change connection settings, then restart the affected services.
 
-For a remote MySQL server, configure the application user's credentials and set `MYSQL_SSL_CA` to a CA certificate file available inside the service container. This enables certificate and hostname verification. `MYSQL_ROOT_PASSWORD` initializes the local Compose database; `MYSQL_PASSWORD` is only used by the application's connection. Setting `MYSQL_USER` and `MYSQL_PASSWORD` does not create the user; create it and grant its database permissions separately. For Compose, mount the CA file into both Document Manager containers before using `MYSQL_SSL_CA`.
+For an Azure deployment, set `CONFIG_FILE=/app/config/azure.yaml` and provide the environment variables referenced in that file: `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_SSL_CA`, `PARSER_SERVICE_URL`, and `REDIS_URL`. Both YAML files are included in the backend images. Each service resolves only its own section, so Parser does not require MySQL credentials. Use `rediss://` for a TLS-enabled Redis endpoint and URL-encode special characters in its credentials.
 
-Use a `rediss://` URL with certificate verification for a TLS-enabled Redis server. URL-encode special characters in Redis credentials. The worker now starts through `parser_service/worker.py`, which reads the same `REDIS_URL` as the API.
+Values such as `${MYSQL_PASSWORD}` are resolved from the environment after loading YAML. Keep passwords and API keys in `.env` locally or in deployment secrets on Azure. `MYSQL_ROOT_PASSWORD` initializes the local database; the Azure application's MySQL user and permissions must be created separately. Make the CA certificate available at the `MYSQL_SSL_CA` path inside both Document Manager containers.
 
-This configuration prepares remote connections; Azure resources and Foundry support are separate deployment steps. The current parser still uses OpenRouter.
+Both configurations use `/app/data` for `bronze/` and `silver/`. Compose mounts `./data` there; an Azure deployment must provide persistent storage at the same path. Keep this path stable because existing jobs store absolute Markdown paths. To run Python directly on the host, copy the local YAML, adapt its hostnames and data paths, and point `CONFIG_FILE` to that file.
+
+This step configures connections; Azure provisioning and Foundry support follow separately. The current parser still uses OpenRouter. The Angular development proxy keeps its existing `ENV` setting.
 
 #### Persistent Data
 
