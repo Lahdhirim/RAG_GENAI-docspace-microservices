@@ -1,4 +1,3 @@
-import os
 from datetime import datetime
 
 import requests
@@ -10,16 +9,13 @@ from database.queries import (
     update_is_parsed_status,
     update_job_status,
 )
-from dotenv import load_dotenv
 from models.document import Document
 from utils.job_status import JobStatus
 from utils.logger import create_logger
 
-load_dotenv()
-logger = create_logger("parsing_jobs", "logs/parsing_jobs.log")
+from config import PARSER_SERVICE_URL
 
-env = os.getenv("ENV", "development")
-parser_service_host = "parsing_api" if env == "production" else "127.0.0.1"
+logger = create_logger("parsing_jobs", "logs/parsing_jobs.log")
 
 
 def submit_parsing_jobs(documents: list[Document]) -> tuple[dict, dict]:
@@ -37,7 +33,7 @@ def submit_parsing_jobs(documents: list[Document]) -> tuple[dict, dict]:
         )
         try:
             response = requests.post(
-                f"http://{parser_service_host}:8001/submit",
+                f"{PARSER_SERVICE_URL}/submit",
                 json={
                     "document_id": document.id,
                     "relative_path": document.relative_path,
@@ -110,7 +106,7 @@ def get_redis_jobs_status(db_jobs: list[dict]) -> dict[str, dict]:
 
         try:
             response = requests.get(
-                f"http://{parser_service_host}:8001/job_status/{db_job_id}",
+                f"{PARSER_SERVICE_URL}/job_status/{db_job_id}",
                 timeout=10,
             )
             response.raise_for_status()

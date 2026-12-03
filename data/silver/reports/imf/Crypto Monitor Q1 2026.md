@@ -72,6 +72,8 @@ Since late last year, there have been pronounced capital outflows from Bitcoin a
 
 ### 6. Total Assets of Major Bitcoin Exchange-Traded Products (ETP) by Investor Type (in USD billions)
 
+Holdings in major Bitcoin ETPs declined as investment advisors and brokerages led the pullback.
+
 - Holdings in the five main Bitcoin exchange-traded products (ETPs) have declined from their mid-2025 peak, with the pullback concentrated among investment advisors and brokerages, which had previously driven much of the growth.
 - By late-2025 and early-2026, the investor base remained diversified, but overall positioning moderated, suggesting some cooling in institutional demand after the earlier surge, even as participation from hedge funds, private equity, and other investors remained relatively stable.
 
@@ -87,6 +89,10 @@ Aggregate assets of crypto ETPs declined sharply.
 
 ### 7. Assets of Crypto Exchange-Traded Products by Country (in USD billions)
 
+<!-- image -->
+
+Chart: Assets of Crypto Exchange-Traded Products by Country (in USD billions)
+
 - Total assets of crypto ETPs reached a peak of USD 230 billion in September 2025, before declining through Q4 2025 and Q1 2026. Aggregate assets fell by around 45 percent, to USD 127 billion in February 2026, relative to the September peak.
 - The U.S., Switzerland, and Canada remained the three largest markets for crypto ETPs, with market shares of 83 percent, 5 percent, 4 percent respectively.
 - Germany's market share increased to 4 percent while Brazil's rose moderately to 1 percent. In contrast, market shares of Sweden and Hong Kong have declined since Q3 2025.
@@ -94,13 +100,17 @@ Aggregate assets of crypto ETPs declined sharply.
 
 ### 8. Corporate Bitcoin Holdings by Country
 
+<!-- image -->
+
+Chart: Corporate Bitcoin Holdings by Country
+
 - Total value of corporate Bitcoin holdings declined by 30 percent since September 2026, with the U.S. remaining the largest host country.
-- Corporate Bitcoin holdings-Bitcoin reserves that companies hold on their balance sheets-provide investors with indirect exposure to Bitcoin when holding the stock of these corporates. When Bitcoin holdings represent a substantial fraction of the balance sheets of these corporates, holding the stock of these companies is similar to holding Bitcoin ETFs.
+- Corporate Bitcoin holdings—Bitcoin reserves that companies hold on their balance sheets—provide investors with indirect exposure to Bitcoin when holding the stock of these corporates. When Bitcoin holdings represent a substantial fraction of the balance sheets of these corporates, holding the stock of these companies is similar to holding Bitcoin ETFs.
 - Globally, the total Bitcoin holdings by public companies declined by over 30 percent, to USD 126 billion, from their September peak, largely due to price declines.
 - 91 percent of corporate Bitcoin holdings originate from companies in the U.S., followed by Japan and China.
 - The largest corporate Bitcoin holder, Strategy, increased its Bitcoin purchases in Q1 2026, despite reporting a USD 14.46 billion unrealized loss on its Bitcoin holdings during the same period.
 
-IMF | Monetary and Capital Markets-Global Markets Analysis and Payments Infrastructure
+IMF | Monetary and Capital Markets—Global Markets Analysis and Payments Infrastructure
 
 CRYPTO ASSETS MONITOR: Q1 2026 APRIL 9, 2026
 
