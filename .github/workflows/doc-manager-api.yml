@@ -50,8 +50,6 @@ jobs:
           src/services/doc_manager_service
             
           docker push "$IMAGE"
-
-          echo "DOC_MANAGER_API_IMAGE=$IMAGE" >> "$GITHUB_ENV"
   
   Deploy:
     needs: Build
@@ -94,8 +92,10 @@ jobs:
           test -n "$DOC_MANAGER_CLIENT_ID"
           test -n "$AZURE_TENANT_ID"
 
+          IMAGE="$ACR_SERVER/doc-manager-api:$GITHUB_SHA"
+
           sed \
-            -e "s|__DOC_MANAGER_API_IMAGE__|$DOC_MANAGER_API_IMAGE|g" \
+            -e "s|__DOC_MANAGER_API_IMAGE__|$IMAGE|g" \
             -e "s|__DOC_MANAGER_CLIENT_ID__|$DOC_MANAGER_CLIENT_ID|g" \
             -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
             k8s/deployments/doc-manager-api.yaml > "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
