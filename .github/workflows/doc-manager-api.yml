@@ -47,7 +47,7 @@ jobs:
           docker build \
             --file src/services/doc_manager_service/Dockerfile \
             --tag "$IMAGE" \
-          src/services/doc_manager_service
+          .
             
           docker push "$IMAGE"
   
