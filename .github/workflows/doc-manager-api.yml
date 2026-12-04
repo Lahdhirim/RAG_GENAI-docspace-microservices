@@ -47,6 +47,7 @@ jobs:
           docker build \
             --file src/services/doc_manager_service/Dockerfile \
             --tag "$IMAGE" \
+          src/services/doc_manager_service
             
           docker push "$IMAGE"
 
@@ -91,7 +92,7 @@ jobs:
             -e "s|__DOC_MANAGER_CLIENT_ID__|$DOC_MANAGER_CLIENT_ID|g" \
             -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
             k8s/deployments/doc-manager-api.yaml > "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
-            
+
           sed k8s/services/doc-manager-api-service.yaml > "$RUNNER_TEMP/doc-manager-api-service.yaml"
 
           kubectl delete pod doc-manager-api \
