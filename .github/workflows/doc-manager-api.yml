@@ -1,0 +1,115 @@
+name: Build and Deploy Doc Manager API
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: doc-manager-api
+  cancel-in-progress: false
+
+env:
+  AZURE_RESOURCE_GROUP: rg-docspace-dev
+  AKS_NAME: aks-docspace-dev01
+  ACR_NAME: acrdocspacedev01
+  ACR_SERVER: acrdocspacedev01.azurecr.io
+  DOC_MANAGER_CLIENT_ID: ${{ secrets.DOC_MANAGER_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+jobs:
+  Build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push test image
+        run: |
+          IMAGE="$ACR_SERVER/doc-manager-api:$GITHUB_SHA"
+
+          docker build \
+            --file src/services/doc_manager_service/Dockerfile \
+            --tag "$IMAGE" \
+            
+          docker push "$IMAGE"
+
+          echo "DOC_MANAGER_API_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install kubelogin
+        uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: latest
+        env:
+          GITHUB_TOKEN: ${{github.token}}
+
+      - name: Connect to AKS
+        run: |
+          az aks get-credentials \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AKS_NAME" \
+            --overwrite-existing
+
+          kubelogin convert-kubeconfig -l azurecli
+  
+  Deploy:
+    needs: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Doc Manager API
+          
+        run: |
+          test -n "$DOC_MANAGER_CLIENT_ID"
+          test -n "$AZURE_TENANT_ID"
+
+          sed \
+            -e "s|__DOC_MANAGER_API_IMAGE__|$DOC_MANAGER_API_IMAGE|g" \
+            -e "s|__DOC_MANAGER_CLIENT_ID__|$DOC_MANAGER_CLIENT_ID|g" \
+            -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/deployments/doc-manager-api.yaml > "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
+            
+          sed k8s/services/doc-manager-api-service.yaml > "$RUNNER_TEMP/doc-manager-api-service.yaml"
+
+          kubectl delete pod doc-manager-api \
+            --namespace docspace \
+            --ignore-not-found \
+            --wait=true
+
+          kubectl apply -f "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
+          kubectl apply -f "$RUNNER_TEMP/doc-manager-api-service.yaml"
+
+      - name: Wait for successful execution
+        run: |
+          kubectl wait \
+            --namespace docspace \
+            --for=jsonpath='{.status.phase}'=Succeeded \
+            pod/doc-manager-api \
+            --timeout=300s
+
+      - name: Show diagnostics on failure
+        if: failure()
+        run: kubectl describe pod doc-manager-api --namespace docspace

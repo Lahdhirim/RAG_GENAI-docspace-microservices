@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: doc-manager
+  namespace: docspace
+  annotations:
+    azure.workload.identity/client-id: "__DOC_MANAGER_CLIENT_ID__"
+---
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: sql-password
+  namespace: docspace
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: "__DOC_MANAGER_CLIENT_ID__"
+    keyvaultName: "kv-docspace-dev01"
+    tenantId: "__AZURE_TENANT_ID__"
+    objects: |
+      array:
+        - |
+          objectName: "mysql-admin-password"
+          objectType: secret
+  secretObjects:
+    - secretName: doc-manager-sql
+      type: Opaque
+      data:
+        - objectName: "mysql-admin-password"
+          key: MYSQL_PASSWORD
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doc-manager-api
+  namespace: docspace
+spec:
+  selector:
+    matchLabels:
+      app: doc-manager-api
+  template:
+    metadata:
+      labels:
+        app: doc-manager-api
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: doc-manager
+      containers:
+      - name: doc-manager-api
+        image: "__DOC_MANAGER_API_IMAGE__"
+
+        command: ["sh", "-c"]
+        args: ["python -m database.tables && exec uvicorn app:app --host 0.0.0.0 --port 8000"]
+
+        resources:
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 8000
+
+        envFrom:
+          - configMapRef:
+              name: docspace-config
+        env:
+          - name: MYSQL_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: doc-manager-sql
+                key: MYSQL_PASSWORD
+        volumeMounts:
+          - name: secrets
+            mountPath: /mnt/secrets-store
+            readOnly: true
+
+      volumes:
+        - name: secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: sql-password
