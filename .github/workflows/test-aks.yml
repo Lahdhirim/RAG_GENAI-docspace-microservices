@@ -1,0 +1,107 @@
+name: Test ACR and AKS deployment
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: sql-test-aks
+  cancel-in-progress: false
+
+env:
+  AZURE_RESOURCE_GROUP: rg-docspace-dev
+  AKS_NAME: aks-docspace-dev01
+  ACR_NAME: acrdocspacedev01
+  ACR_SERVER: acrdocspacedev01.azurecr.io
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push test image
+        run: |
+          IMAGE="$ACR_SERVER/sql-connectivity-test:$GITHUB_SHA"
+
+          docker build \
+            --file k8s/tests/Dockerfile.mysql \
+            --tag "$IMAGE" \
+            k8s/tests
+
+          docker push "$IMAGE"
+
+          echo "SQL_TEST_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install kubelogin
+        uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: latest
+
+      - name: Connect to AKS
+        run: |
+          az aks get-credentials \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AKS_NAME" \
+            --overwrite-existing
+
+          kubelogin convert-kubeconfig -l azurecli
+
+      - name: Deploy SQL test
+        env:
+          DOC_MANAGER_CLIENT_ID: ${{ vars.DOC_MANAGER_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+        run: |
+          test -n "$DOC_MANAGER_CLIENT_ID"
+          test -n "$AZURE_TENANT_ID"
+
+          sed \
+            -e "s|__SQL_TEST_IMAGE__|$SQL_TEST_IMAGE|g" \
+            -e "s|__DOC_MANAGER_CLIENT_ID__|$DOC_MANAGER_CLIENT_ID|g" \
+            -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/tests/sql-test.yaml > "$RUNNER_TEMP/sql-test.yaml"
+
+          kubectl delete pod sql-secret-test \
+            --namespace docspace \
+            --ignore-not-found \
+            --wait=true
+
+          kubectl apply -f "$RUNNER_TEMP/sql-test.yaml"
+
+      - name: Wait for successful execution
+        run: |
+          kubectl wait \
+            --namespace docspace \
+            --for=jsonpath='{.status.phase}'=Succeeded \
+            pod/sql-secret-test \
+            --timeout=300s
+
+      - name: Show SQL results
+        if: always()
+        run: kubectl logs sql-secret-test --namespace docspace
+
+      - name: Show diagnostics on failure
+        if: failure()
+        run: kubectl describe pod sql-secret-test --namespace docspace

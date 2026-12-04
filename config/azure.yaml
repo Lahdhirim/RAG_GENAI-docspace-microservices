@@ -8,6 +8,9 @@ document_manager:
     password: "${MYSQL_ROOT_PASSWORD}"
     database: "${MYSQL_DATABASE}"
     autocommit: true
+    ssl_ca: /etc/ssl/certs/ca-certificates.crt
+    ssl_verify_cert: true
+    ssl_verify_identity: true
 
 parser:
   data_dir: /app/data

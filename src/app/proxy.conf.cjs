@@ -1,5 +1,4 @@
-const env = process.env.ENV || "development";
-const host = env === "production" ? "doc_manager_api" : "127.0.0.1";
+const host = "doc_manager_api"
 
 console.log(`Connecting to API host: ${host}`);
 
