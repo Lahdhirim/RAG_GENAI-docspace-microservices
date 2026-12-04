@@ -100,15 +100,13 @@ jobs:
             -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
             k8s/deployments/doc-manager-api.yaml > "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
 
-          sed k8s/services/doc-manager-api-service.yaml > "$RUNNER_TEMP/doc-manager-api-service.yaml"
-
           kubectl delete pod doc-manager-api \
             --namespace docspace \
             --ignore-not-found \
             --wait=true
 
           kubectl apply -f "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
-          kubectl apply -f "$RUNNER_TEMP/doc-manager-api-service.yaml"
+          kubectl apply -f "k8s/services/doc-manager-api-service.yaml"
 
       - name: Wait for successful execution
         run: |
