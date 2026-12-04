@@ -1,0 +1,17 @@
+document_manager:
+  data_dir: /app/data
+  parser_service_url: "${PARSER_SERVICE_URL}"
+  mysql:
+    host: "${MYSQL_HOST}"
+    port: 3306
+    user: "${MYSQL_USER}"
+    password: "${MYSQL_ROOT_PASSWORD}"
+    database: "${MYSQL_DATABASE}"
+    autocommit: true
+    ssl_ca: /etc/ssl/certs/ca-certificates.crt
+    ssl_verify_cert: true
+    ssl_verify_identity: true
+
+parser:
+  data_dir: /app/data
+  redis_url: "${REDIS_URL}"

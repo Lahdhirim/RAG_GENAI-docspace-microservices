@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: docspace-config
+  namespace: docspace
+
+data:
+  MYSQL_HOST: "mysql-docspace-dev01.mysql.database.azure.com"
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: "intelligent_sharepoint"
+  MYSQL_USER: "docspaceadmin"

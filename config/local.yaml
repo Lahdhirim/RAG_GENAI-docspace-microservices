@@ -1,0 +1,14 @@
+document_manager:
+  data_dir: /app/data
+  parser_service_url: http://parsing_api:8001
+  mysql:
+    host: db
+    port: 3306
+    user: root
+    password: "${MYSQL_ROOT_PASSWORD}"
+    database: "${MYSQL_DATABASE}"
+    autocommit: true
+
+parser:
+  data_dir: /app/data
+  redis_url: redis://redis:6379/0
