@@ -106,7 +106,7 @@ jobs:
             --wait=true
 
           kubectl apply -f "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
-          kubectl apply -f "k8s/services/doc-manager-api-service.yaml"
+          kubectl apply -f "k8s/services/doc-manager-api.yaml"
 
       - name: Wait for successful execution
         run: |
