@@ -60,7 +60,7 @@ jobs:
         with:
           kubelogin-version: latest
         env:
-          GITHUB_TOKEN: ${{GITHUB_TOKEN}}
+          GITHUB_TOKEN: ${{github.token}}
 
       - name: Connect to AKS
         run: |
