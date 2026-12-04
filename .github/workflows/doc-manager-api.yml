@@ -52,7 +52,16 @@ jobs:
           docker push "$IMAGE"
 
           echo "DOC_MANAGER_API_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+  
+  Deploy:
+    needs: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
 
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
       - name: Install kubectl
         uses: azure/setup-kubectl@v4
 
@@ -71,15 +80,6 @@ jobs:
             --overwrite-existing
 
           kubelogin convert-kubeconfig -l azurecli
-  
-  Deploy:
-    needs: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
       - name: Deploy Doc Manager API
           
