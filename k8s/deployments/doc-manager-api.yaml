@@ -28,7 +28,7 @@ spec:
       type: Opaque
       data:
         - objectName: "mysql-admin-password"
-          key: MYSQL_PASSWORD
+          key: MYSQL_ROOT_PASSWORD
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -64,11 +64,11 @@ spec:
           - configMapRef:
               name: docspace-config
         env:
-          - name: MYSQL_PASSWORD
+          - name: MYSQL_ROOT_PASSWORD
             valueFrom:
               secretKeyRef:
                 name: doc-manager-sql
-                key: MYSQL_PASSWORD
+                key: MYSQL_ROOT_PASSWORD
         volumeMounts:
           - name: secrets
             mountPath: /mnt/secrets-store
