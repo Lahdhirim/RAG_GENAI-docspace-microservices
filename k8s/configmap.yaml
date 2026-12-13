@@ -5,7 +5,7 @@ metadata:
   namespace: docspace
 
 data:
+  CONFIG_PATH: /app/config/azure.yaml
   MYSQL_HOST: "mysql-docspace-dev01.mysql.database.azure.com"
-  MYSQL_PORT: "3306"
-  MYSQL_DATABASE: "intelligent_sharepoint"
   MYSQL_USER: "docspaceadmin"
+  MYSQL_DATABASE: "intelligent_sharepoint"
