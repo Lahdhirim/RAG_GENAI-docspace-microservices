@@ -102,15 +102,25 @@ jobs:
 
           kubectl apply -f "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
           kubectl apply -f "k8s/services/doc-manager-api.yaml"
-
-      - name: Wait for successful execution
+      
+      - name: Wait for successful deployment
         run: |
-          kubectl wait \
+          kubectl rollout status deployment/doc-manager-api \
             --namespace docspace \
-            --for=jsonpath='{.status.phase}'=Succeeded \
-            pod/doc-manager-api \
             --timeout=300s
 
       - name: Show diagnostics on failure
         if: failure()
-        run: kubectl describe pod doc-manager-api --namespace docspace
+        run: |
+          kubectl describe deployment doc-manager-api \
+            --namespace docspace
+
+          kubectl describe pods \
+            --namespace docspace \
+            -l app=doc-manager-api
+
+          kubectl logs \
+            --namespace docspace \
+            -l app=doc-manager-api \
+            --all-containers=true \
+            --tail=100
