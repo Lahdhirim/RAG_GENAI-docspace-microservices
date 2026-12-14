@@ -1,4 +1,4 @@
-name: Doc Manager API CI/CD
+name: Doc Manager Service CI/CD
 on:
   push:
     branches:
@@ -7,11 +7,16 @@ on:
       - "src/services/doc_manager_service/**"
       - "config/**"
       - "k8s/deployments/doc-manager-api.yaml"
+      - "k8s/deployments/doc-manager-worker.yaml"
       - "k8s/services/doc-manager-api.yaml"
+      - "k8s/secretproviderclasses/sql-password.yaml"
+      - "k8s/serviceaccounts/doc-manager.yaml"
       - "src/shared/**"
-      - ".github/workflows/doc-manager-api.yml"
+      - ".github/workflows/doc-manager.yml"
       - "pyproject.toml"
       - ".dockerignore"
+      - "uv.lock"
+      - ".python-version"
 
   workflow_dispatch:
 
@@ -20,7 +25,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: doc-manager-api
+  group: doc-manager
   cancel-in-progress: false
 
 env:
@@ -75,7 +80,7 @@ jobs:
 
       - name: Build and push test image
         run: |
-          IMAGE="$ACR_SERVER/doc-manager-api:$GITHUB_SHA"
+          IMAGE="$ACR_SERVER/doc-manager:$GITHUB_SHA"
 
           docker build \
             --file src/services/doc_manager_service/Dockerfile \
@@ -119,42 +124,60 @@ jobs:
             --overwrite-existing
 
           kubelogin convert-kubeconfig -l azurecli
+      
+      - name: Deploy ServiceAccount
+        run: |
+          test -n "$DOC_MANAGER_CLIENT_ID"
 
-      - name: Deploy Doc Manager API
-          
+          sed \
+            -e "s|__DOC_MANAGER_CLIENT_ID__|$DOC_MANAGER_CLIENT_ID|g" \
+            k8s/serviceaccounts/doc-manager.yaml \
+            > "$RUNNER_TEMP/serviceaccount.yaml"
+
+          kubectl apply -f "$RUNNER_TEMP/serviceaccount.yaml"
+
+      - name: Deploy SecretProviderClass
         run: |
           test -n "$DOC_MANAGER_CLIENT_ID"
           test -n "$AZURE_TENANT_ID"
 
-          IMAGE="$ACR_SERVER/doc-manager-api:$GITHUB_SHA"
-
           sed \
-            -e "s|__DOC_MANAGER_API_IMAGE__|$IMAGE|g" \
             -e "s|__DOC_MANAGER_CLIENT_ID__|$DOC_MANAGER_CLIENT_ID|g" \
             -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/secretproviderclasses/sql-password.yaml \
+            > "$RUNNER_TEMP/secretproviderclass.yaml"
+
+          kubectl apply -f "$RUNNER_TEMP/secretproviderclass.yaml"
+
+      - name: Deploy Doc Manager API
+        run: |
+          IMAGE="$ACR_SERVER/doc-manager:$GITHUB_SHA"
+
+          sed \
+            -e "s|__DOC_MANAGER_IMAGE__|$IMAGE|g" \
             k8s/deployments/doc-manager-api.yaml > "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
 
           kubectl apply -f "$RUNNER_TEMP/doc-manager-api-deployment.yaml"
-          kubectl apply -f "k8s/services/doc-manager-api.yaml"
+          kubectl apply -f k8s/services/doc-manager-api.yaml
       
-      - name: Wait for successful deployment
+      - name: Wait for Doc Manager API
         run: |
           kubectl rollout status deployment/doc-manager-api \
             --namespace docspace \
             --timeout=300s
-
-      - name: Show diagnostics on failure
-        if: failure()
+      
+      - name: Deploy Doc Manager Worker
         run: |
-          kubectl describe deployment doc-manager-api \
-            --namespace docspace
+          IMAGE="$ACR_SERVER/doc-manager:$GITHUB_SHA"
 
-          kubectl describe pods \
-            --namespace docspace \
-            -l app=doc-manager-api
+          sed \
+            -e "s|__DOC_MANAGER_IMAGE__|$IMAGE|g" \
+            k8s/deployments/doc-manager-worker.yaml > "$RUNNER_TEMP/doc-manager-worker-deployment.yaml"
 
-          kubectl logs \
+          kubectl apply -f "$RUNNER_TEMP/doc-manager-worker-deployment.yaml"
+      
+      - name: Wait for Doc Manager Worker
+        run: |
+          kubectl rollout status deployment/doc-manager-worker \
             --namespace docspace \
-            -l app=doc-manager-api \
-            --all-containers=true \
-            --tail=100
+            --timeout=300s
