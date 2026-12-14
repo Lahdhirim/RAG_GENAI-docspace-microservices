@@ -1,0 +1,103 @@
+name: Web App CI/CD
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: web-app
+  cancel-in-progress: false
+
+env:
+  AZURE_RESOURCE_GROUP: rg-docspace-dev
+  AKS_NAME: aks-docspace-dev01
+  ACR_NAME: acrdocspacedev01
+  ACR_SERVER: acrdocspacedev01.azurecr.io
+
+jobs:
+  ci:
+    name: Continuous Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Test, build and push web app
+        run: |
+          IMAGE="$ACR_SERVER/web-app:$GITHUB_SHA"
+
+          docker build \
+            --file src/app/Dockerfile.aks \
+            --tag "$IMAGE" \
+            src/app
+
+          docker push "$IMAGE"
+
+  cd:
+    name: Continuous Deployment
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install kubelogin
+        uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: latest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Connect to AKS
+        run: |
+          az aks get-credentials \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AKS_NAME" \
+            --overwrite-existing
+
+          kubelogin convert-kubeconfig -l azurecli
+
+      - name: Deploy Web App
+        run: |
+          IMAGE="$ACR_SERVER/web-app:$GITHUB_SHA"
+
+          sed \
+            -e "s|__WEB_APP_IMAGE__|$IMAGE|g" \
+            k8s/deployments/web-app.yaml > "$RUNNER_TEMP/web-app-deployment.yaml"
+
+          kubectl apply -f "$RUNNER_TEMP/web-app-deployment.yaml"
+          kubectl apply -f k8s/services/web-app.yaml
+
+      - name: Wait for Web App
+        run: |
+          kubectl rollout status deployment/web-app \
+            --namespace docspace \
+            --timeout=300s

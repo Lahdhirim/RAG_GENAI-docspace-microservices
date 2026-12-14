@@ -21,6 +21,7 @@ jobs:
 
     outputs:
       infrastructure: ${{ steps.filter.outputs.infrastructure }}
+      web-app: ${{ steps.filter.outputs.web-app }}
       doc-manager: ${{ steps.filter.outputs.doc-manager }}
       parsing-api: ${{ steps.filter.outputs.parsing-api }}
 
@@ -39,6 +40,12 @@ jobs:
               - "k8s/storage/**"
               - "k8s/namespace.yaml"
               - "k8s/configmap.yaml"
+
+            web-app:
+              - "src/app/**"
+              - "k8s/deployments/web-app.yaml"
+              - "k8s/services/web-app.yaml"
+              - ".github/workflows/web-app.yml"
 
             doc-manager:
               - "src/services/doc_manager_service/**"
@@ -77,6 +84,31 @@ jobs:
       needs.changes.outputs.infrastructure == 'true' ||
       github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/infrastructure.yml
+    secrets: inherit
+
+  web-app:
+    name: Web App
+    needs:
+      - changes
+      - infrastructure
+      - doc-manager
+    if: |
+      always() &&
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      (
+        needs.infrastructure.result == 'success' ||
+        needs.infrastructure.result == 'skipped'
+      ) &&
+      (
+        needs.doc-manager.result == 'success' ||
+        needs.doc-manager.result == 'skipped'
+      ) &&
+      (
+        needs.changes.outputs.web-app == 'true' ||
+        github.event_name == 'workflow_dispatch'
+      )
+    uses: ./.github/workflows/web-app.yml
     secrets: inherit
 
   doc-manager:

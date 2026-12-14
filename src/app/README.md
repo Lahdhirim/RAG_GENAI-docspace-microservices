@@ -1,18 +1,18 @@
 # Docspace — Document management frontend
 
-A standalone Angular 21 / TypeScript application. **All frontend source, configuration and tests live inside the repository's `src/app/` directory.** The existing visual styling is preserved. The only backend additions are the explicitly authorized file-preview route and its SQL path lookup in Document Manager. Infrastructure is unchanged.
+A standalone Angular 21 / TypeScript application. Run it locally with Docker Compose or deploy the production build on Azure Kubernetes Service (AKS).
 
 ## Getting started
 
-Requirements: Node.js 22.12+ or 24 and npm.
+Follow the [Docker Compose setup](../../README.md#running-the-project-locally-with-docker-compose) to start the full stack. Open http://localhost:4200. The Angular development server uses `proxy.conf.cjs` to forward API requests to `http://doc_manager_api:8000` on the Compose network.
+
+For frontend development outside Docker, use Node.js 22.12+ or 24 and npm. Set the host in `proxy.conf.cjs` to `127.0.0.1` if Document Manager runs on the published port 8000.
 
 ```sh
 cd src/app
 npm ci
 npm start
 ```
-
-Open http://localhost:4200. The Angular development server proxies **`/documents`, `/parsing_statuses` and document preview requests** to FastAPI through `proxy.conf.cjs` (default target: http://127.0.0.1:8000, the port published by the existing Compose configuration). Document Manager and its database must already be running; the frontend does not start them. If the API runs elsewhere, update the frontend proxy target.
 
 The application reads `GET /documents` and `GET /parsing_statuses`. `/documents` is also an Angular page route: the development proxy distinguishes HTML navigation from API data requests. Original and Markdown bytes are read from `GET /documents/{id}/preview?kind=original|markdown`; the optional `job_id` selects a specific job’s output. No mutation endpoints are called.
 
@@ -65,9 +65,17 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e
 
 Mock-based tests do not replace integration testing against a running FastAPI instance and database.
 
-## Future hosting
+## Azure Kubernetes Service
 
-The build uses the relative `/documents` URL. Production hosting must forward API data requests to Document Manager and serve Angular's entry point for HTML navigation, including direct access to `/documents`. The Angular proxy is development-only and is not included in the production build. Production routing remains an infrastructure responsibility; no Dockerfile or Compose files are modified.
+The Docspace CI/CD workflow deploys web changes on `dev`. To deploy just the frontend, run **Web App CI/CD** on `dev` once the `doc-manager-api` service exists in the `docspace` namespace. The workflow uses the existing Azure credentials to push the image to ACR and deploy it to AKS.
+
+`Dockerfile.aks` runs the unit tests and builds Angular for production. NGINX serves the app and forwards document lists, previews and parsing statuses to `http://doc-manager-api:8000`. It serves the Angular page for HTML requests to `/documents`.
+
+The web service is internal. With `kubectl` connected to AKS, run the following command and open http://localhost:4200.
+
+```sh
+kubectl -n docspace port-forward service/web-app 4200:80
+```
 
 ## Pull request convention
 
@@ -81,6 +89,6 @@ Preview file paths are resolved server-side from SQL by document/job ID, not sup
 
 Only PDF originals and saved Markdown outputs are supported. PDF uses the browser viewer; other original formats return HTTP 415. Markdown supports rendered headings, tables and code plus a Source view; raw HTML is escaped and remote images/links are not loaded. Requests are cancelled when closed or switched, and blob URLs are released. Unsupported original formats and files larger than 50 MiB have explicit messages.
 
-**Deployment:** Document Manager must be able to read the original and silver files. The API follows the existing `load_dotenv()` / `ENV` convention: `data_path` is `/app/data` when `ENV=production`, otherwise `data` relative to the process working directory. The current Compose configuration does not mount this directory into `doc_manager_api`; that file access remains an infrastructure responsibility. Docker and Compose are unchanged. Paths outside the respective bronze/silver roots are rejected.
+Document Manager reads previews from `/app/data`, backed by the local `./data` directory in Compose or the `docspace-documents` volume in AKS. The web app needs no storage mount.
 
 Additional unit/API/browser scenarios are run internally outside the repository. No new test files or test folders are included in this change; existing tests remain in place.

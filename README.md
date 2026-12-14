@@ -69,9 +69,7 @@ Codex was given the following instructions:
 ## Installation
 
 ### Requirements
-The project is designed to run locally with Docker Desktop.
-
-Requirements are:
+For local development with Docker Compose, install the following tools.
 - Git
 - Docker Desktop with Docker Compose.
 - (Optional) Kubernetes, enabled directly through Docker Desktop:
@@ -136,6 +134,14 @@ Previously completed parsing results remain available, so unchanged documents do
 
 > **Warning:** `docker compose down -v` deletes the named volumes, including the database and Redis data. Your local `data/` directory remains intact, but losing the database records can cause documents to be parsed again.
 
-### Running the Project (Kubernetes Clusters)
-Available soon. Instructions for deploying the project on Kubernetes clusters will be provided here. This will include setting up the necessary Kubernetes resources, configuring persistent storage, and managing the application lifecycle within a cluster environment.
+### Running the web app on Azure Kubernetes Service
 
+The [web workflow](.github/workflows/web-app.yml) builds the Angular app, pushes its image to ACR and deploys it to the existing AKS cluster. Changes on `dev` trigger the workflow through [Docspace CI/CD](.github/workflows/deploy.yml).
+
+The web app uses the internal `doc-manager-api` service. To open it from a machine connected to the cluster, run the following command and visit http://localhost:4200.
+
+```bash
+kubectl -n docspace port-forward service/web-app 4200:80
+```
+
+See the [web app guide](src/app/README.md#azure-kubernetes-service) for details.
