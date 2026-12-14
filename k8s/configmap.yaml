@@ -9,4 +9,4 @@ data:
   MYSQL_HOST: "mysql-docspace-dev01.mysql.database.azure.com"
   MYSQL_USER: "docspaceadmin"
   MYSQL_DATABASE: "intelligent_sharepoint"
-  REDIS_URL: "rediss://redis-docspace-dev01.eastus.redis.azure.net:10000/0"
+  REDIS_HOST: "redis-docspace-dev01.eastus.redis.azure.net"

@@ -14,9 +14,9 @@ Before deploying to the existing cluster, configure the following resources.
 2. Federate a managed identity with the AKS OIDC issuer and subject `system:serviceaccount:docspace:parsing-worker`. Grant it read access to that secret and set the GitHub Actions secret `PARSING_WORKER_CLIENT_ID` to its client ID. The Key Vault CSI driver supplies `PARSING_MODEL_API_KEY` to each worker.
 3. Allow the workers to reach Redis over TLS and `openrouter.ai` over HTTPS.
 
-The API and workers use the existing Redis endpoint on port 10000 by default. For access key authentication, supply a Kubernetes Secret named `parsing-redis` in `docspace` with a `REDIS_URL` key. Use a URL of the form `rediss://:<percent-encoded-key>@<host>:10000/0`. Keep credentials out of the ConfigMap. The current Redis client does not acquire Microsoft Entra tokens.
+The API and workers both use `REDIS_HOST` from `docspace-config`. The Azure configuration connects over TLS on port 10000. No Redis secret is mounted.
 
-Pushes to `dev` run **Docspace CI/CD** for the changed services. For the first deployment, use that workflow so the shared ConfigMap and both parser images are updated together. After a secret rotation, restart the affected deployments to reload their environment variables.
+Pushes to `dev` run **Docspace CI/CD** for the changed services. After rotating the OpenRouter key, restart the worker deployment to reload it.
 
 ```sh
 kubectl -n docspace get pods -l app=parsing-worker

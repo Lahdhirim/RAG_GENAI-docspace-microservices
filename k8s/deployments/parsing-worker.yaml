@@ -34,9 +34,6 @@ spec:
         envFrom:
           - configMapRef:
               name: docspace-config
-          - secretRef:
-              name: parsing-redis
-              optional: true
         env:
           - name: PARSING_MODEL_API_KEY
             valueFrom:
