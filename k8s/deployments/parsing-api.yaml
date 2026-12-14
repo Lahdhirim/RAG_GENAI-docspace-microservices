@@ -30,6 +30,9 @@ spec:
         envFrom:
           - configMapRef:
               name: docspace-config
+          - secretRef:
+              name: parsing-redis
+              optional: true
 
         volumeMounts:
           - name: documents
