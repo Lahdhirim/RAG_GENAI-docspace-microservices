@@ -11,4 +11,4 @@ document_manager:
 
 parser:
   data_dir: /app/data
-  redis_url: redis://redis:6379/0
+  redis_url: "rediss://${REDIS_HOST}:10000/0"

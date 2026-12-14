@@ -1,6 +1,6 @@
 document_manager:
   data_dir: /app/data
-  parser_service_url: http://doc-manager-api:8000
+  parser_service_url: "http://parsing-api:8001"
   mysql:
     host: "${MYSQL_HOST}"
     port: 3306
@@ -8,3 +8,7 @@ document_manager:
     password: "${MYSQL_ROOT_PASSWORD}"
     database: "${MYSQL_DATABASE}"
     autocommit: true
+
+parser:
+  data_dir: /app/data
+  redis_url: "${REDIS_HOST}"
