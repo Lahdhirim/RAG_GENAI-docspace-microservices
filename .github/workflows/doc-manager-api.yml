@@ -1,8 +1,16 @@
-name: Build and Deploy Doc Manager API
+name: Doc Manager API CI/CD
 on:
   push:
     branches:
       - dev
+    paths:
+      - "src/services/doc_manager_service/**"
+      - "config/**"
+      - "k8s/deployments/doc-manager-api.yaml"
+      - "k8s/services/doc-manager-api.yaml"
+      - "src/shared/**"
+      - ".github/workflows/doc-manager-api.yml"
+
   workflow_dispatch:
 
 permissions:
@@ -22,8 +30,30 @@ env:
   AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
 
 jobs:
-  Build:
+  pylint:
+    name: Pylint
     runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run Pylint
+        run: uv run --frozen pylint src/services/doc_manager_service src/shared --exit-zero
+
+      - name: Check Pylint errors
+        run: uv run --frozen pylint src/services/doc_manager_service src/shared --errors-only
+
+  ci:
+    name: Continuous Integration
+    runs-on: ubuntu-latest
+    needs: pylint
     timeout-minutes: 15
 
     steps:
@@ -51,8 +81,9 @@ jobs:
             
           docker push "$IMAGE"
   
-  Deploy:
-    needs: Build
+  cd:
+    name: Continuous Deployment
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
