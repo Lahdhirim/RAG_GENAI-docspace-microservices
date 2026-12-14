@@ -1,0 +1,84 @@
+name: Docspace CI/CD
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: docspace-deploy
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+
+    outputs:
+      infrastructure: ${{ steps.filter.outputs.infrastructure }}
+      doc-manager: ${{ steps.filter.outputs.doc-manager }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect changed files
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            infrastructure:
+              - ".github/workflows/infrastructure.yml"
+              - "k8s/storage/**"
+              - "k8s/namespace.yaml"
+              - "k8s/configmap.yaml"
+
+            doc-manager:
+              - "src/services/doc_manager_service/**"
+              - "config/**"
+              - "k8s/deployments/doc-manager-api.yaml"
+              - "k8s/deployments/doc-manager-worker.yaml"
+              - "k8s/services/doc-manager-api.yaml"
+              - "k8s/secretproviderclasses/sql-password.yaml"
+              - "k8s/serviceaccounts/doc-manager.yaml"
+              - "k8s/configmap.yaml"
+              - "src/shared/**"
+              - ".github/workflows/doc-manager.yml"
+              - "pyproject.toml"
+              - ".dockerignore"
+              - "uv.lock"
+              - ".python-version"
+
+  infrastructure:
+    name: Infrastructure
+    needs: changes
+    if: |
+      needs.changes.outputs.infrastructure == 'true' ||
+      github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/infrastructure.yml
+    secrets: inherit
+
+  doc-manager:
+    name: Doc Manager
+    needs:
+      - changes
+      - infrastructure
+    if: |
+      always() &&
+      !cancelled() &&
+      needs.changes.result == 'success' &&
+      (
+        needs.infrastructure.result == 'success' ||
+        needs.infrastructure.result == 'skipped'
+      ) &&
+      (
+        needs.changes.outputs.doc-manager == 'true' ||
+        github.event_name == 'workflow_dispatch'
+      )
+    uses: ./.github/workflows/doc-manager.yml
+    secrets: inherit

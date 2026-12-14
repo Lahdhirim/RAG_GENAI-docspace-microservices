@@ -1,23 +1,6 @@
 name: Doc Manager Service CI/CD
 on:
-  push:
-    branches:
-      - dev
-    paths:
-      - "src/services/doc_manager_service/**"
-      - "config/**"
-      - "k8s/deployments/doc-manager-api.yaml"
-      - "k8s/deployments/doc-manager-worker.yaml"
-      - "k8s/services/doc-manager-api.yaml"
-      - "k8s/secretproviderclasses/sql-password.yaml"
-      - "k8s/serviceaccounts/doc-manager.yaml"
-      - "src/shared/**"
-      - ".github/workflows/doc-manager.yml"
-      - "pyproject.toml"
-      - ".dockerignore"
-      - "uv.lock"
-      - ".python-version"
-
+  workflow_call:
   workflow_dispatch:
 
 permissions:
