@@ -10,6 +10,8 @@ on:
       - "k8s/services/doc-manager-api.yaml"
       - "src/shared/**"
       - ".github/workflows/doc-manager-api.yml"
+      - "pyproject.toml"
+      - ".dockerignore"
 
   workflow_dispatch:
 
