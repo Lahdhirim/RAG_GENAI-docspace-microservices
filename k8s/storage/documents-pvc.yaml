@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: docspace-documents
+  namespace: docspace
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: docspace-documents
+  resources:
+    requests:
+      storage: 10Gi

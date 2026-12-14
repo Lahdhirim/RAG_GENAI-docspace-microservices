@@ -55,3 +55,9 @@ jobs:
 
       - name: Apply ConfigMap
         run: kubectl apply -f k8s/configmap.yaml
+      
+      - name: Apply PersistentVolume
+        run: kubectl apply -f k8s/storage/documents-pv.yaml
+
+      - name: Apply PersistentVolumeClaim
+        run: kubectl apply -f k8s/storage/documents-pvc.yaml

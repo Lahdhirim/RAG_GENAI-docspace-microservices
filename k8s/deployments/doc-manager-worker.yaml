@@ -38,6 +38,8 @@ spec:
           - name: secrets
             mountPath: /mnt/secrets-store
             readOnly: true
+          - name: documents
+            mountPath: /app/data
 
       volumes:
         - name: secrets
@@ -46,3 +48,6 @@ spec:
             readOnly: true
             volumeAttributes:
               secretProviderClass: sql-password
+        - name: documents
+          persistentVolumeClaim:
+            claimName: docspace-documents
