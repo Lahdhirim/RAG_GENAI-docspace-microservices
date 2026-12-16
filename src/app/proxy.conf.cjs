@@ -1,4 +1,4 @@
-const host = "doc_manager_api"
+const host = "doc-manager-api"
 
 console.log(`Connecting to API host: ${host}`);
 

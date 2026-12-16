@@ -25,7 +25,7 @@ services:
     depends_on:
       - db
 
-  doc_manager_api:
+  doc-manager-api:
     build:
       context: .
       dockerfile: src/services/doc_manager_service/Dockerfile
@@ -107,7 +107,7 @@ services:
       - "4200:4200"
     depends_on:
       - db
-      - doc_manager_api
+      - doc-manager-api
 
 volumes:
   db-data:
