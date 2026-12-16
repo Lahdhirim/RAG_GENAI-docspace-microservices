@@ -145,6 +145,6 @@ jobs:
 
       - name: Wait for Parsing Workers
         run: |
-          kubectl rollout status deployment/parsing-worker \
+          kubectl rollout status deployment/parser-worker \
             --namespace docspace \
             --timeout=900s
