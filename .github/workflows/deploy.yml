@@ -3,7 +3,7 @@ name: Docspace CI/CD
 on:
   push:
     branches:
-      - dev
+      - main
   workflow_dispatch:
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
         uses: dorny/paths-filter@v3
         id: filter
         with:
-          base: dev
+          base: main
           filters: |
             infrastructure:
               - ".github/workflows/infrastructure.yml"
