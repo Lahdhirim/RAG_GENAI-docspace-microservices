@@ -18,11 +18,11 @@ spec:
 
         resources:
           requests:
-            memory: "128Mi"
+            memory: "512Mi"
             cpu: "100m"
           limits:
-            memory: "128Mi"
-            cpu: "500m"
+            memory: "2Gi"
+            cpu: "1"
 
         ports:
           - containerPort: 4200
