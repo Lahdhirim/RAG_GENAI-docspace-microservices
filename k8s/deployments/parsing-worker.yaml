@@ -40,7 +40,7 @@ spec:
           - name: REDIS_ACCESS_KEY
             valueFrom:
               secretKeyRef:
-                name: redis-access-key
+                name: redis-access-key-worker
                 key: REDIS_ACCESS_KEY
 
         volumeMounts:
