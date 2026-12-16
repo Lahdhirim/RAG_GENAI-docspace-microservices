@@ -59,13 +59,13 @@ spec:
             driver: secrets-store.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: parsing-model
+              secretProviderClass: parser-model
         - name: redis-secrets
           csi:
             driver: secrets-store.csi.k8s.io
             readOnly: true
             volumeAttributes:
-              secretProviderClass: redis-access-key
+              secretProviderClass: redis-access-key-worker
         - name: documents
           persistentVolumeClaim:
             claimName: docspace-documents
