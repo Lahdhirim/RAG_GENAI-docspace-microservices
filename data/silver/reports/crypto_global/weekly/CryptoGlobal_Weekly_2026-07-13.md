@@ -84,8 +84,7 @@ The options market is where the caution is priced most explicitly. BTC DVOL at 3
 
 True OTC volume is genuinely opaque — there is no reliable direct print, and any specific "OTC number" would be fabricated — so we proxy latent buying power through stablecoin supply and on-chain activity, and read the proxy honestly. Stablecoin supply stands at $311bn but grew just 0.1% over seven days: the dry powder is large in aggregate but static, neither expanding (fresh capital staging to deploy) nor contracting (capital fleeing to fiat). Flat stablecoin growth alongside a -16% quarterly BTC drawdown is itself a signal — capital is sitting on the sidelines rather than stepping in on weakness, consistent with the Fear reading and the defensive options posture. DeFi TVL at $73bn is down 1.8% on the week, a mild bleed that echoes the soft alt tape and suggests on-chain risk appetite is ebbing, not building. The lead-lag work deserves an explicit caveat: any weekly predictive skill from these flow series is modest at best, and we should not overfit a directional call to a 0.1% change in stablecoin supply. The net read is a market with ample potential firepower that is conspicuously not being committed — supportive as a floor if sentiment turns, but not currently a catalyst.
 
-Authored by ABL Digital Technologies Private Limited. All rights reserved.  
-For inquiries, contact [admin@abldigittech.com](mailto:admin@abldigittech.com)
+Authored by ABL Digital Technologies Private Limited. All rights reserved. For inquiries, contact [admin@abldigittech.com](mailto:admin@abldigittech.com)
 
 # Cryptoglobal Analysis (cont.)
 
