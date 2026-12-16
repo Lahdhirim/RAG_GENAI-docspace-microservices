@@ -17,8 +17,6 @@ spec:
         azure.workload.identity/use: "true"
     spec:
       serviceAccountName: parsing-worker
-      # RQ finishes the current job on SIGTERM. The API allows 600s per job.
-      terminationGracePeriodSeconds: 630
       containers:
       - name: parsing-worker
         image: "__PARSING_WORKER_IMAGE__"
