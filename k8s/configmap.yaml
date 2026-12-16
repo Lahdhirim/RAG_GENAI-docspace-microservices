@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: docspace-config
+  namespace: docspace
+
+data:
+  CONFIG_PATH: /app/config/azure.yaml
+  MYSQL_HOST: "mysql-docspace-dev01.mysql.database.azure.com"
+  MYSQL_USER: "docspaceadmin"
+  MYSQL_DATABASE: "intelligent_sharepoint"
+  REDIS_HOST: "redis-docspace-dev01.eastus.redis.azure.net"

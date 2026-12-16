@@ -10,23 +10,19 @@ from docling.datamodel.pipeline_options import (
 from docling.datamodel.vlm_engine_options import ApiVlmEngineOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling.pipeline.vlm_pipeline import VlmPipeline
-from dotenv import load_dotenv
 from utils.logger import create_logger
+
+from config import DATA_DIR
 
 logger = create_logger("parser_worker", "logs/parser_worker.log")
 
 # Config
-DATA_DIR = (
-    Path("/app/data/bronze")
-    if os.getenv("ENV") == "production"
-    else Path("data/bronze").resolve()
-)
-OUTPUT_DIR = DATA_DIR.parent / "silver"
+INPUT_DIR = DATA_DIR / "bronze"
+OUTPUT_DIR = DATA_DIR / "silver"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
-# Load and validate environment variables
-load_dotenv()
+# Validate environment variables
 PARSING_MODEL_API_KEY = os.getenv("PARSING_MODEL_API_KEY", None)
 if not PARSING_MODEL_API_KEY:
     logger.error("PARSING_MODEL_API_KEY is not set in the environment.")
@@ -92,7 +88,7 @@ def parse_document(relative_path: str) -> tuple[str, Path]:
         )
 
         # Save the markdown result
-        output_relative = Path(relative_path).relative_to(DATA_DIR)
+        output_relative = Path(relative_path).relative_to(INPUT_DIR)
         output_path = Path(OUTPUT_DIR) / output_relative.with_suffix(".md")
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(md_result, encoding="utf-8")

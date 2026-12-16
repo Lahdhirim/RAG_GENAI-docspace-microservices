@@ -46,7 +46,7 @@ The iShares Bitcoin Trust ETF is not an investment company registered under the 
 
 ## CALENDAR YEAR PERFORMANCE (%)
 
-|                  | 2021   | 2022   | 2023   | 2024   |   2025 |
+| Year             | 2021   | 2022   | 2023   | 2024   |   2025 |
 |------------------|--------|--------|--------|--------|--------|
 | **NAV**          | -      | -      | -      | -      |  -7.08 |
 | **Market Price** | -      | -      | -      | -      |  -6.41 |
@@ -54,7 +54,7 @@ The iShares Bitcoin Trust ETF is not an investment company registered under the 
 
 ## ANNUALIZED PERFORMANCE (%)
 
-|                  |     1y | 3y   | 5y   | 10y   |   Since Inception |
+| Period           |     1y | 3y   | 5y   | 10y   |   Since Inception |
 |------------------|--------|------|------|-------|-------------------|
 | **NAV**          | -26.80 | -    | -    | -     |             26.42 |
 | **Market Price** | -27.17 | -    | -    | -     |             26.37 |

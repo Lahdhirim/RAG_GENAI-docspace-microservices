@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: doc-manager
+  namespace: docspace
+  annotations:
+    azure.workload.identity/client-id: "__DOC_MANAGER_CLIENT_ID__"
