@@ -10,5 +10,5 @@ spec:
   selector:
     app: web-app
   ports:
-  - port: 4200
+  - port: 80
     targetPort: 4200
