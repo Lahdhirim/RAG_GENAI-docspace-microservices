@@ -126,7 +126,7 @@ jobs:
 
             kubectl apply -f "$RUNNER_TEMP/serviceaccount.yaml"
       
-      - name: Deploy SecretProviderClass
+      - name: Deploy Model SecretProviderClass
         run: |
           test -n "$PARSING_WORKER_CLIENT_ID"
           test -n "$AZURE_TENANT_ID"
@@ -138,6 +138,20 @@ jobs:
             > "$RUNNER_TEMP/secretproviderclass.yaml"
 
           kubectl apply -f "$RUNNER_TEMP/secretproviderclass.yaml"
+      
+      - name: Deploy Redis SecretProviderClass
+        run: |
+          test -n "$PARSING_WORKER_CLIENT_ID"
+          test -n "$AZURE_TENANT_ID"
+
+          sed \
+            -e "s|__REDIS_SECRET_NAME__|redis-access-key-worker|g" \
+            -e "s|__PARSING_CLIENT_ID__|$PARSING_WORKER_CLIENT_ID|g" \
+            -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/secretproviderclasses/redis-access-token.yaml \
+            > "$RUNNER_TEMP/redis-secretproviderclass.yaml"
+          
+          kubectl apply -f "$RUNNER_TEMP/redis-secretproviderclass.yaml"
 
       - name: Deploy Parsing Workers
         run: |

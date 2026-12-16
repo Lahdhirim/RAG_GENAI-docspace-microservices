@@ -34,12 +34,27 @@ spec:
         envFrom:
           - configMapRef:
               name: docspace-config
+        env:
+          - name: REDIS_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: redis-access-key-api
+                key: REDIS_ACCESS_KEY
 
         volumeMounts:
+          - name: redis-secrets
+            mountPath: /mnt/redis-secrets
+            readOnly: true
           - name: documents
             mountPath: /app/data
 
       volumes:
+        - name: redis-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-access-key-api
         - name: documents
           persistentVolumeClaim:
             claimName: docspace-documents

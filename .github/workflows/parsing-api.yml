@@ -126,6 +126,20 @@ jobs:
 
           kubectl apply -f "$RUNNER_TEMP/serviceaccount.yaml"
       
+      - name: Deploy Redis SecretProviderClass
+        run: |
+          test -n "$PARSING_API_CLIENT_ID"
+          test -n "$AZURE_TENANT_ID"
+
+          sed \
+            -e "s|__REDIS_SECRET_NAME__|redis-access-key-api|g" \
+            -e "s|__PARSING_CLIENT_ID__|$PARSING_API_CLIENT_ID|g" \
+            -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/secretproviderclasses/redis-access-token.yaml \
+            > "$RUNNER_TEMP/redis-secretproviderclass.yaml"
+          
+          kubectl apply -f "$RUNNER_TEMP/redis-secretproviderclass.yaml"
+      
       - name: Deploy Parsing API
         run: |
           IMAGE="$ACR_SERVER/parsing-api:$GITHUB_SHA"

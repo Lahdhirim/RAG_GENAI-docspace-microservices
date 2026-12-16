@@ -37,21 +37,35 @@ spec:
               secretKeyRef:
                 name: parsing-model
                 key: PARSING_MODEL_API_KEY
+          - name: REDIS_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: redis-access-key
+                key: REDIS_ACCESS_KEY
 
         volumeMounts:
-          - name: secrets
+          - name: model-secrets
             mountPath: /mnt/secrets-store
+            readOnly: true
+          - name: redis-secrets
+            mountPath: /mnt/redis-secrets
             readOnly: true
           - name: documents
             mountPath: /app/data
 
       volumes:
-        - name: secrets
+        - name: model-secrets
           csi:
             driver: secrets-store.csi.k8s.io
             readOnly: true
             volumeAttributes:
               secretProviderClass: parsing-model
+        - name: redis-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-access-key
         - name: documents
           persistentVolumeClaim:
             claimName: docspace-documents
