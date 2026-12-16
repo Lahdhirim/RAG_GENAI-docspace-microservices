@@ -15,7 +15,7 @@ spec:
         app: parser-worker
         azure.workload.identity/use: "true"
     spec:
-      serviceAccountName: parsing-worker
+      serviceAccountName: parser-worker
       containers:
       - name: parser-worker
         image: "__PARSING_WORKER_IMAGE__"
