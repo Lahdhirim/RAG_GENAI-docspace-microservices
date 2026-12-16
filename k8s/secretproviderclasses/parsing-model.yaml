@@ -1,0 +1,23 @@
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: parsing-model
+  namespace: docspace
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: "__PARSING_WORKER_CLIENT_ID__"
+    keyvaultName: "kv-docspace-dev01"
+    tenantId: "__AZURE_TENANT_ID__"
+    objects: |
+      array:
+        - |
+          objectName: "parsing-model-api-key"
+          objectType: secret
+  secretObjects:
+    - secretName: parsing-model
+      type: Opaque
+      data:
+        - objectName: "parsing-model-api-key"
+          key: PARSING_MODEL_API_KEY

@@ -30,8 +30,7 @@ The service is split into two components:
 - **Parsing API**: receives parsing requests, adds jobs to Redis, and exposes their status.
 - **Parsing Workers**: consume jobs from the queue, process documents, and save the extracted Markdown content.
 
-Since document parsing can be relatively expensive, the workers are designed to run as multiple replicas using Kubernetes.
-This separation also keeps the API lightweight, while the heavier Docling dependencies are only installed in the workers.
+Docker Compose and AKS both run three workers on the `parsing_jobs` queue. Only the workers install Docling. See the [parsing worker setup](src/services/parser_service/README.md) for the AKS identity, Key Vault and Redis settings.
 
 <div style="text-align: center;">
     <img src="assets/parsing_jobs.png" alt="CV" width="950", height="550"/>
