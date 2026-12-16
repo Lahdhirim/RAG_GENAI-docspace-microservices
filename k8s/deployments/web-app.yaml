@@ -16,5 +16,13 @@ spec:
         - name: web-app
           image: __WEB_APP_IMAGE__
 
+          resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+
           ports:
             - containerPort: 4200
