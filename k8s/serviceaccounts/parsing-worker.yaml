@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: parsing-worker
+  name: parser-worker
   namespace: docspace
   annotations:
     azure.workload.identity/client-id: "__PARSING_WORKER_CLIENT_ID__"

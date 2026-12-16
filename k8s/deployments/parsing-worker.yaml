@@ -1,23 +1,23 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: parsing-worker
+  name: parser-worker
   namespace: docspace
 spec:
   replicas: 3
   minReadySeconds: 10
   selector:
     matchLabels:
-      app: parsing-worker
+      app: parser-worker
   template:
     metadata:
       labels:
-        app: parsing-worker
+        app: parser-worker
         azure.workload.identity/use: "true"
     spec:
       serviceAccountName: parsing-worker
       containers:
-      - name: parsing-worker
+      - name: parser-worker
         image: "__PARSING_WORKER_IMAGE__"
 
         resources:
