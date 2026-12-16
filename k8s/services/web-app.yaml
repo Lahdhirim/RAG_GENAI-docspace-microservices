@@ -5,6 +5,8 @@ metadata:
   namespace: docspace
 spec:
   type: LoadBalancer
+  loadBalancerSourceRanges:
+    - "__ALLOWED_IP__"
   selector:
     app: web-app
   ports:

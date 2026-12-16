@@ -18,6 +18,7 @@ env:
   ACR_NAME: acrdocspacedev01
   ACR_SERVER: acrdocspacedev01.azurecr.io
   AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ALLOWED_IP: ${{ secrets.ALLOWED_IP }}
 
 jobs:
   ci:
@@ -121,7 +122,17 @@ jobs:
             > "$RUNNER_TEMP/web-app-deployment.yaml"
 
           kubectl apply -f "$RUNNER_TEMP/web-app-deployment.yaml"
-          kubectl apply -f k8s/services/web-app.yaml
+      
+      - name: Deploy Web App Service
+        run: |
+          test -n "$ALLOWED_IP"
+
+          sed \
+            -e "s|__ALLOWED_IP__|$ALLOWED_IP|g" \
+            k8s/services/web-app.yaml \
+            > "$RUNNER_TEMP/web-app-service.yaml"
+
+          kubectl apply -f "$RUNNER_TEMP/web-app-service.yaml"
 
       - name: Wait for Web App
         run: |
