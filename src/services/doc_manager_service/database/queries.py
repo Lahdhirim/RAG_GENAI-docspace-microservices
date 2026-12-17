@@ -282,17 +282,19 @@ def get_documents_to_parse() -> list[Document]:
 
 def get_parsed_content_query(content_hash: str, document_id: str) -> str | None:
     """Find a successful parse of another document with the same content."""
-    sql = """
-        SELECT j.content
-        FROM documents d JOIN jobs j ON j.document_id = d.id
-        WHERE d.content_hash = %s AND d.id <> %s
-          AND d.is_parsed = TRUE AND j.status = 'COMPLETED'
-          AND j.content REGEXP '[^[:space:]]'
-        ORDER BY j.finished_at DESC, j.job_id DESC
-        LIMIT 1
-    """
     try:
-        cursor.execute(sql, (content_hash, document_id))
+        cursor.execute(
+            """
+            SELECT j.content
+            FROM documents d JOIN jobs j ON j.document_id = d.id
+            WHERE d.content_hash = %s AND d.id <> %s
+              AND d.is_parsed = TRUE AND j.status = 'COMPLETED'
+              AND j.content REGEXP '[^[:space:]]'
+            ORDER BY j.finished_at DESC, j.job_id DESC
+            LIMIT 1
+            """,
+            (content_hash, document_id),
+        )
         row = cursor.fetchone()
         return row["content"] if row else None
     except Exception:
