@@ -1,13 +1,18 @@
 import hashlib
 import os
 from datetime import datetime
+from pathlib import Path
 
 from database.queries import (
     add_document_query,
+    archive_expired_documents_query,
     get_document_query,
     get_documents_query,
+    get_pending_cleanups_query,
     mark_document_as_deleted_query,
     mark_document_as_present_query,
+    mark_output_cleaned_query,
+    markdown_is_referenced_query,
 )
 from models.document import Document
 from utils.logger import create_logger
@@ -233,7 +238,31 @@ def mark_present_documents(
     return present_documents, failed_documents
 
 
-def sync_documents(directory: str) -> bool:
+def purge_missing_documents(data_dir: Path) -> None:
+    """Archive expired documents and retry any unfinished Markdown cleanup."""
+    archive_expired_documents_query()
+    silver = data_dir.resolve() / "silver"
+    for row in get_pending_cleanups_query():
+        relative = Path(row["relative_path"])
+        output = silver / relative.with_suffix(".md")
+        try:
+            if (
+                relative.is_absolute()
+                or ".." in relative.parts
+                or output.resolve() != output
+            ):
+                logger.warning("Skipping unsafe Markdown path %s", output)
+            elif not markdown_is_referenced_query(str(output)):
+                output.unlink(missing_ok=True)
+        except OSError:
+            logger.exception(
+                "Could not remove Markdown for archive %s", row["archive_id"]
+            )
+            continue
+        mark_output_cleaned_query(row["archive_id"])
+
+
+def sync_documents(directory: str) -> None:
     """Synchronize the documents table with the files found in a directory."""
     logger.info("=" * 80)
     logger.info(
@@ -280,8 +309,12 @@ def sync_documents(directory: str) -> bool:
         f"[SYNC DOCUMENTS] {len(f2p_documents)} Failed to restore present documents: {f2p_documents}"
     )
 
+    # 4. Only purge after a successful scan and restore.
+    if not (f2a_documents or f2u_documents or f2p_documents):
+        purge_missing_documents(Path(directory).parent)
+
     logger.info(
         f"[SYNC DOCUMENTS] Finished document synchronization for directory: {directory}"
     )
     logger.info("=" * 80)
-    return not (f2a_documents or f2u_documents or f2p_documents)
+    return None
