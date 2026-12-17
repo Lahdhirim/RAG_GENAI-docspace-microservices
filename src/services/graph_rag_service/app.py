@@ -48,7 +48,7 @@ async def health_check():
 
 
 class JobResponse(BaseModel):
-    """Status and result of an ingestion job."""
+    """Status and result of a graph job."""
 
     job_id: str | None = None
     documents: dict[str, DocumentStatus]
@@ -127,9 +127,55 @@ def submit_ingestion_job(job_data: list[DocumentInput]) -> JobResponse:
         )
 
 
+@app.delete("/delete")
+def submit_deletion_job(job_data: list[DocumentInput]) -> JobResponse:
+    """Enqueue a batch of documents for deletion from Cognee."""
+    logger.info(
+        f"[GRAPH SERVICE SUBMIT DELETION JOB] Submitting deletion job for {len(job_data)} documents"
+    )
+
+    documents = {doc.document_id: DocumentStatus.PENDING.value for doc in job_data}
+    if not documents:
+        return JobResponse(
+            documents=documents,
+            status=JobStatus.FAILED,
+            error="No documents provided.",
+        )
+
+    try:
+        job = jobs_queue.enqueue(
+            "components.delete.delete_documents",
+            [doc.model_dump() for doc in job_data],
+            meta={"documents": documents},
+            job_timeout=600,
+        )
+        logger.info(
+            f"[GRAPH SERVICE SUBMIT DELETION JOB] Job enqueued with ID: {job.id} for {len(documents)} documents"
+        )
+        return JobResponse(
+            job_id=job.id,
+            documents=documents,
+            submitted_at=datetime.now(),
+            status=JobStatus.QUEUED,
+        )
+
+    except Exception as e:
+        logger.error(
+            f"[GRAPH SERVICE SUBMIT DELETION JOB] Failed to enqueue job: {str(e)}"
+        )
+        for doc in job_data:
+            documents[doc.document_id] = DocumentStatus.FAILED.value
+        return JobResponse(
+            job_id=None,
+            documents=documents,
+            status=JobStatus.FAILED,
+            error=f"Failed to enqueue deletion job: {e}",
+        )
+
+
 @app.get("/job_status/{job_id}")
 def get_job_status(job_id: str) -> JobResponse:
-    """Return the status, timings and result of an ingestion job from the queue."""
+    """Return the status, timings and result of a graph job from the queue."""
 
     # Fetch the job from the queue
     job = jobs_queue.fetch_job(job_id)
