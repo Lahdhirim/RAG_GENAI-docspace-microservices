@@ -12,44 +12,34 @@ logger = logging.getLogger(__name__)
 def documents_to_submit(
     documents: list[Document], data_dir: Path, connection
 ) -> list[Document]:
-    """Keep one submission per new hash. Recheck pending copies on the next scan."""
-    groups = {}
-    for document in documents:
-        groups.setdefault(document.content_hash, []).append(document)
-
+    """Submit each document unless a parsed document already has a usable result."""
     submissions = []
     with connection.cursor() as cursor:
-        for content_hash, copies in groups.items():
+        for document in documents:
             cursor.execute(
                 """
-                SELECT j.status, j.content
+                SELECT j.content
                 FROM documents d JOIN jobs j ON j.document_id = d.id
                 WHERE d.content_hash = %s AND d.id <> %s
-                  AND (
-                    (j.status = 'COMPLETED' AND j.content REGEXP '[^[:space:]]')
-                    OR j.status IN ('QUEUED', 'RUNNING')
-                  )
-                ORDER BY (j.status = 'COMPLETED') DESC, j.finished_at DESC, j.job_id DESC
+                  AND d.is_parsed = TRUE AND j.status = 'COMPLETED'
+                  AND j.content REGEXP '[^[:space:]]'
+                ORDER BY j.finished_at DESC, j.job_id DESC
                 LIMIT 1
                 """,
-                (content_hash, copies[0].id),
+                (document.content_hash, document.id),
             )
             match = cursor.fetchone()
             if not match:
-                submissions.append(copies[0])
-                continue
-            status, content = match
-            if status != "COMPLETED":
+                submissions.append(document)
                 continue
 
-            for document in copies:
-                try:
-                    _reuse_result(connection, cursor, document, data_dir, content)
-                except (OSError, ValueError):
-                    logger.exception(
-                        "Could not save Markdown for %s. Will retry next scan.",
-                        document.id,
-                    )
+            try:
+                _reuse_result(connection, cursor, document, data_dir, match[0])
+            except (OSError, ValueError):
+                logger.exception(
+                    "Could not save Markdown for %s. Will retry next scan.",
+                    document.id,
+                )
 
     return submissions
 

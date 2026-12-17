@@ -62,14 +62,16 @@ class ReuseTests(MySQLCase):
             [(1, "SUBMITTED", "COMPLETED", "# Résumé", str(output))],
         )
 
-    def test_first_copy_submits_once_and_the_next_waits_only_for_active_jobs(self):
-        self.assertEqual(self.submissions(self.source, self.copy), [self.source])
-        self.add_job("QUEUED", None)
+    def test_new_documents_follow_normal_submission_without_a_completed_match(self):
+        documents = [self.source, self.copy]
+        self.assertEqual(self.submissions(*documents), documents)
+
+    def test_incomplete_or_failed_jobs_do_not_block_submission(self):
+        self.add_job("QUEUED")
         for status in ("QUEUED", "RUNNING", "FAILED", "UNKNOWN", "NOT_FOUND"):
             with self.subTest(status=status):
                 self.cursor.execute("UPDATE jobs SET status=%s", (status,))
-                expected = [] if status in ("QUEUED", "RUNNING") else [self.copy]
-                self.assertEqual(self.submissions(self.copy), expected)
+                self.assertEqual(self.submissions(self.copy), [self.copy])
 
     def test_no_reuse_without_successful_content(self):
         self.add_job("FAILED")
@@ -80,13 +82,10 @@ class ReuseTests(MySQLCase):
             )
             self.assertEqual(self.submissions(self.copy), [self.copy])
 
-    def test_completed_markdown_is_enough_without_a_source_preview(self):
+    def test_source_must_be_marked_parsed(self):
         self.add_job()
-        self.cursor.execute("UPDATE jobs SET silver_relative_path=NULL")
         self.cursor.execute("UPDATE documents SET is_parsed=FALSE WHERE id='source'")
-        self.assertEqual(self.submissions(self.copy), [])
-        output = self.root / "silver/reports/copy.md"
-        self.assertEqual(output.read_text(encoding="utf-8"), "# Résumé")
+        self.assertEqual(self.submissions(self.copy), [self.copy])
 
     def test_multiple_copies_can_reuse_a_moved_source(self):
         self.add_job()
