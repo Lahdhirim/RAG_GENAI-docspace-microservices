@@ -1,6 +1,8 @@
 from datetime import datetime
 
 import requests
+from components.reuse import documents_to_submit
+from database.connection import connection
 from database.queries import (
     get_active_parsing_jobs,
     get_documents_to_parse,
@@ -13,7 +15,7 @@ from models.document import Document
 from utils.job_status import JobStatus
 from utils.logger import create_logger
 
-from config import PARSER_SERVICE_URL
+from config import DATA_DIR, PARSER_SERVICE_URL
 
 logger = create_logger("parsing_jobs", "logs/parsing_jobs.log")
 
@@ -199,8 +201,10 @@ def manage_parsing_jobs():
     update_jobs_status(redis_jobs_status)
     update_is_parsed_status()
 
-    # 4. Retrieve the list of documents that need parsing
-    documents_to_parse = get_documents_to_parse()
+    # 4. Reuse matching completed jobs before submitting any new ones
+    documents_to_parse = documents_to_submit(
+        get_documents_to_parse(), DATA_DIR, connection
+    )
     logger.info(
         "[PARSING JOBS] Retrieved %d documents to parse.", len(documents_to_parse)
     )
