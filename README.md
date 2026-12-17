@@ -1,140 +1,57 @@
-# Docspace: Document Management Platform (Under Construction 🚧)
-Docspace is a document management platform built with Python, Angular, and Docker. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee, enabling document previews and GraphRAG question answering.
+# Docspace
 
-The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface. The backend is built with Python and FastAPI, while Docker and Kubernetes are used to manage the different services and scale the parsing workers.
- 
-## Document Manager Service (MySQL and APScheduler)
-The Document Manager is responsible for keeping track of documents and their processing status.
+Drop a PDF into `bronze/`. Docspace converts it to Markdown and keeps the same folder structure in `silver/`.
 
-It uses FastAPI to expose the API endpoints, MySQL to store document metadata and parsing jobs, and APScheduler to run background tasks.
-The scheduler periodically scans the document directory, detects new or missing files, submits documents for parsing, and updates their status in the database.
-
-## SQL DB Service
-MySQL stores information about documents and their parsing jobs, including processing status, execution times, errors, and extracted content.
-
-### Optional : phpMyAdmin
-For development and debugging, phpMyAdmin provides a simple way to inspect the database without writing SQL queries manually.
-
-<div style="text-align: center;">
-    <img src="assets/phpAdmin.png" alt="CV" width="950", height="550"/>
-</div>
-
-## Parsing Service (Docling, OpenRouter and Redis Queue)
-
-The Parsing Service handles the actual document processing.
-It uses Docling to convert PDF documents into structured Markdown, with a vision-language model accessed through OpenRouter.
-Parsing jobs are managed using Redis Queue (RQ), allowing the API to submit jobs without waiting for the parsing process to finish.
-
-The service is split into two components:
-
-- **Parsing API**: receives parsing requests, adds jobs to Redis, and exposes their status.
-- **Parsing Workers**: consume jobs from the queue, process documents, and save the extracted Markdown content.
-
-Docker Compose and AKS both run three workers on the `parsing_jobs` queue. Only the workers install Docling. See the [parsing worker setup](src/services/parser_service/README.md) for the AKS identity, Key Vault and Redis settings.
-
-<div style="text-align: center;">
-    <img src="assets/parsing_jobs.png" alt="CV" width="950", height="550"/>
-</div>
-
-## Graph-RAG Service (Cognee, OpenRouter, Neo4j)
-Available soon. This service will leverage Cognee and OpenRouter for processing, and Neo4j for graph-based storage and retrieval of document relationships.
-
-### Interactive Graph-RAG
-<div style="text-align: center;">
-    <img src="assets/graph.png" alt="CV" width="950", height="550"/>
-</div>
-
-Available at the following URL: [Interactive Graph](https://lahdhirim.github.io/RAG_GENAI-docspace-microservices/graph.html)
-
-## AI-Agents Service
-Available soon. This service will leverage AI agents to automate workflows, interact with the document management system, and perform tasks based on user instructions.
-
-## Frontend Application (Codex)
-The frontend is an Angular and TypeScript application designed to provide a modern interface for document management.
-
-This application is entirely developed by **OpenAI Codex**, allowing me to focus on the Python backend and infrastructure while leveraging AI-assisted development for the frontend.
-
-Codex was given the following instructions:
-- Build a modern and responsive Angular application.
-- Integrate the existing FastAPI endpoints.
-- Keep all frontend code strictly within the app/ directory.
-- Do not modify the backend, Docker configuration, or other services.
-- Submit all frontend changes through a dedicated GitHub Pull Request for review.
-
-<div style="text-align: center;">
-    <img src="assets/web_app.png" alt="CV" width="950", height="550"/>
-</div>
-
-## Installation
-
-### Requirements
-The project is designed to run locally with Docker Desktop.
-
-Requirements are:
-- Git
-- Docker Desktop with Docker Compose.
-- (Optional) Kubernetes, enabled directly through Docker Desktop:
-
-<div align="center">
-  <img src="assets/k8s_docker.png" alt="Kubernetes configuration in Docker Desktop" width="950"/>
-</div>
-
-### Running the Project (Locally with Docker Compose)
-1. **Clone the repository:**
-
-   ```bash
-   git clone https://github.com/Lahdhirim/RAG_GENAI-docspace-microservices.git docspace
-   cd docspace
-   ```
-
-2. **Add your PDF documents to `data/bronze/`.**
-
-   You can use any folder structure. The document manager scans subdirectories automatically.
-
-   ```text
-   data/bronze/
-   ├── reports/
-   │   └── annual-report.pdf
-   └── research/
-       └── paper.pdf
-   ```
-
-3. **Create a `.env` file using `.env.example` as a template.**
-
-   Fill in the required values, including your VLM API key under `PARSING_MODEL_API_KEY`.
-
-   The current implementation uses **OpenRouter**. Support for other providers exposing an OpenAI-compatible API is planned.
-
-4. **Build and start the application:**
-
-   ```bash
-   docker compose up --build -d
-   ```
-
-   The initial build and startup typically take around **three minutes**, depending on your machine, internet connection and Docker cache.
-
-5. **Open the application at http://localhost:4200.**
-
-#### Persistent Data
-
-Original documents and generated Markdown files are stored in your local `data/` directory. Database and Redis data are stored in persistent Docker volumes.
-
-To stop the application while preserving your data:
-
-```bash
-docker compose down
+```text
+bronze/reports/annual.pdf → silver/reports/annual.md
 ```
 
-To start it again in a later session:
+- [Web app](src/app/README.md) lets you preview files and [track jobs](assets/parsing_jobs.png).
+- [Document Manager](src/services/doc_manager_service/README.md) scans folders every 20 seconds and tracks documents and jobs in MySQL.
+- [Parser](src/services/parser_service/README.md) runs three workers on one Redis queue. Each PDF goes to one worker.
 
-```bash
-docker compose up -d
+## Run locally with Docker Compose
+
+You'll need Git, Docker Compose v2 and an [OpenRouter API key](https://openrouter.ai/keys).
+
+```sh
+git clone https://github.com/Lahdhirim/RAG_GENAI-docspace-microservices.git docspace
+cd docspace
+cp .env.example .env
 ```
 
-Previously completed parsing results remain available, so unchanged documents do not need to be parsed again.
+Set `MYSQL_DATABASE` and `MYSQL_ROOT_PASSWORD` in `.env`. Put your OpenRouter key in `PARSING_MODEL_API_KEY`.
 
-> **Warning:** `docker compose down -v` deletes the named volumes, including the database and Redis data. Your local `data/` directory remains intact, but losing the database records can cause documents to be parsed again.
+**Check [data/bronze](data/bronze) before starting.** A fresh database triggers parsing of the sample PDFs too. Even locally, Docling sends pages to OpenRouter and you may incur charges.
 
-### Running the Project (Kubernetes Clusters)
-Available soon. Instructions for deploying the project on Kubernetes clusters will be provided here. This will include setting up the necessary Kubernetes resources, configuring persistent storage, and managing the application lifecycle within a cluster environment.
+```sh
+docker compose up --build -d
+```
 
+Copy your PDFs into `data/bronze/`. Refresh [Documents](http://localhost:4200/documents) after the next scan and check [Parsing](http://localhost:4200/parsing) for progress. Results land in `data/silver/`.
+
+Stop with `docker compose down` and restart with `docker compose up -d`. Adding `-v` to `down` deletes the MySQL and Redis volumes and can trigger another round of parsing.
+
+## Deploy to Azure Kubernetes Service
+
+The [workflow](.github/workflows/deploy.yml) assumes AKS, Azure Container Registry, MySQL, Azure Managed Redis, Azure Files and Key Vault already exist.
+
+1. Check the resource names in the [workflows](.github/workflows), [ConfigMap](k8s/configmap.yaml) and [Azure Files volume](k8s/storage/documents-pv.yaml). Create `bronze/` in the `documents` share.
+2. Connect the [service accounts](k8s/serviceaccounts) to Key Vault through Workload Identity and the [Secrets Store CSI driver](k8s/secretproviderclasses).
+3. Set the GitHub Actions secrets below. Run **Docspace CI/CD** on `main` for a full deployment. Pushes to `main` deploy the affected services.
+
+| Purpose | GitHub Actions secrets |
+| --- | --- |
+| Azure OIDC | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` |
+| Workload identities | `DOC_MANAGER_CLIENT_ID`, `PARSING_API_CLIENT_ID`, `PARSING_WORKER_CLIENT_ID` |
+| Docker Hub | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` |
+| Web access | `ALLOWED_IP` in CIDR notation |
+
+```sh
+kubectl -n docspace get pods
+kubectl -n docspace get service web-app
+```
+
+Open `http://<EXTERNAL-IP>` from the allowed network. Add PDFs to `bronze/` on Azure Files. The backend mounts the share at `/app/data`.
+
+[Local config](config/local.yaml) · [Azure config](config/azure.yaml) · [Separate graph demo](https://lahdhirim.github.io/RAG_GENAI-docspace-microservices/graph.html)
