@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parser-worker
+  namespace: docspace
+spec:
+  replicas: 3
+  minReadySeconds: 10
+  selector:
+    matchLabels:
+      app: parser-worker
+  template:
+    metadata:
+      labels:
+        app: parser-worker
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: parser-worker
+      containers:
+      - name: parser-worker
+        image: "__PARSING_WORKER_IMAGE__"
+
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "2Gi"
+            cpu: "1"
+
+        envFrom:
+          - configMapRef:
+              name: docspace-config
+        env:
+          - name: PARSING_MODEL_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: parsing-model
+                key: PARSING_MODEL_API_KEY
+          - name: REDIS_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: redis-access-key-worker
+                key: REDIS_ACCESS_KEY
+
+        volumeMounts:
+          - name: model-secrets
+            mountPath: /mnt/secrets-store
+            readOnly: true
+          - name: redis-secrets
+            mountPath: /mnt/redis-secrets
+            readOnly: true
+          - name: documents
+            mountPath: /app/data
+
+      volumes:
+        - name: model-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: parser-model
+        - name: redis-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-access-key-worker
+        - name: documents
+          persistentVolumeClaim:
+            claimName: docspace-documents

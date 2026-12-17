@@ -98,13 +98,13 @@ Investing involves risk, including the possible loss of principal. Shares of any
 
 ## EXPENSE RATIO
 
-| Item                                     | Value   |
-|------------------------------------------|---------|
-| Management Fee                           | 0.55%   |
-| Distribution and/or Service (12b-1) Fees | None    |
-| Other Expenses¹                          | 0.00%   |
-| Acquired Fund Fees and Expenses²         | 0.35%   |
-| Total Annual Fund Operating Expenses     | 0.90%   |
+|                                          |       |
+|------------------------------------------|-------|
+| Management Fee                           | 0.55% |
+| Distribution and/or Service (12b-1) Fees | None  |
+| Other Expenses¹                          | 0.00% |
+| Acquired Fund Fees and Expenses²         | 0.35% |
+| Total Annual Fund Operating Expenses     | 0.90% |
 
 ## ASSET ALLOCATION³
 

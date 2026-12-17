@@ -1,0 +1,170 @@
+name: Parsing Workers CI/CD
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: parsing-worker
+  cancel-in-progress: false
+
+env:
+  AZURE_RESOURCE_GROUP: rg-docspace-dev
+  AKS_NAME: aks-docspace-dev01
+  ACR_NAME: acrdocspacedev01
+  ACR_SERVER: acrdocspacedev01.azurecr.io
+  PARSING_WORKER_CLIENT_ID: ${{ secrets.PARSING_WORKER_CLIENT_ID }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+
+jobs:
+  pylint:
+    name: Pylint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync --locked --package parser_service --extra worker --group dev
+
+      - name: Run Pylint
+        run: uv run --no-sync pylint src/services/parser_service/{worker.py,config.py,components} src/shared --exit-zero
+
+      - name: Check Pylint errors
+        run: uv run --no-sync pylint src/services/parser_service/{worker.py,config.py,components} src/shared --errors-only
+
+  ci:
+    name: Continuous Integration
+    runs-on: ubuntu-latest
+    needs: pylint
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Sign in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push worker image
+        run: |
+          IMAGE="$ACR_SERVER/parsing-worker:$GITHUB_SHA"
+
+          docker build \
+            --file src/services/parser_service/Dockerfile.worker \
+            --tag "$IMAGE" \
+            .
+
+          docker push "$IMAGE"
+
+  cd:
+    name: Continuous Deployment
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install kubelogin
+        uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: latest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Connect to AKS
+        run: |
+          az aks get-credentials \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AKS_NAME" \
+            --overwrite-existing
+
+          kubelogin convert-kubeconfig -l azurecli
+
+      - name: Deploy ServiceAccount
+        run: |
+            test -n "$PARSING_WORKER_CLIENT_ID"
+
+            sed \
+              -e "s|__PARSING_WORKER_CLIENT_ID__|$PARSING_WORKER_CLIENT_ID|g" \
+              k8s/serviceaccounts/parsing-worker.yaml \
+              > "$RUNNER_TEMP/serviceaccount.yaml"
+
+            kubectl apply -f "$RUNNER_TEMP/serviceaccount.yaml"
+      
+      - name: Deploy Model SecretProviderClass
+        run: |
+          test -n "$PARSING_WORKER_CLIENT_ID"
+          test -n "$AZURE_TENANT_ID"
+
+          sed \
+            -e "s|__PARSING_WORKER_CLIENT_ID__|$PARSING_WORKER_CLIENT_ID|g" \
+            -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/secretproviderclasses/parsing-model.yaml \
+            > "$RUNNER_TEMP/secretproviderclass.yaml"
+
+          kubectl apply -f "$RUNNER_TEMP/secretproviderclass.yaml"
+      
+      - name: Deploy Redis SecretProviderClass
+        run: |
+          test -n "$PARSING_WORKER_CLIENT_ID"
+          test -n "$AZURE_TENANT_ID"
+
+          sed \
+            -e "s|__REDIS_SECRET_NAME__|redis-access-key-worker|g" \
+            -e "s|__PARSING_CLIENT_ID__|$PARSING_WORKER_CLIENT_ID|g" \
+            -e "s|__AZURE_TENANT_ID__|$AZURE_TENANT_ID|g" \
+            k8s/secretproviderclasses/redis-access-token.yaml \
+            > "$RUNNER_TEMP/redis-secretproviderclass.yaml"
+          
+          kubectl apply -f "$RUNNER_TEMP/redis-secretproviderclass.yaml"
+
+      - name: Deploy Parsing Workers
+        run: |
+          IMAGE="$ACR_SERVER/parsing-worker:$GITHUB_SHA"
+
+          sed \
+            -e "s|__PARSING_WORKER_IMAGE__|$IMAGE|g" \
+            k8s/deployments/parsing-worker.yaml > "$RUNNER_TEMP/parsing-worker-deployment.yaml"
+
+          kubectl apply -f "$RUNNER_TEMP/parsing-worker-deployment.yaml"
+
+      - name: Wait for Parsing Workers
+        run: |
+          kubectl rollout status deployment/parser-worker \
+            --namespace docspace \
+            --timeout=900s

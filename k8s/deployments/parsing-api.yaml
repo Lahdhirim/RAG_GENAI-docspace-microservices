@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parsing-api
+  namespace: docspace
+spec:
+  selector:
+    matchLabels:
+      app: parsing-api
+  template:
+    metadata:
+      labels:
+        app: parsing-api
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: parsing-api
+      containers:
+      - name: parsing-api
+        image: "__PARSING_API_IMAGE__"
+
+        command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8001"]
+
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+            
+        ports:
+        - containerPort: 8001
+
+        envFrom:
+          - configMapRef:
+              name: docspace-config
+        env:
+          - name: REDIS_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: redis-access-key-api
+                key: REDIS_ACCESS_KEY
+
+        volumeMounts:
+          - name: redis-secrets
+            mountPath: /mnt/redis-secrets
+            readOnly: true
+          - name: documents
+            mountPath: /app/data
+
+      volumes:
+        - name: redis-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: redis-access-key-api
+        - name: documents
+          persistentVolumeClaim:
+            claimName: docspace-documents

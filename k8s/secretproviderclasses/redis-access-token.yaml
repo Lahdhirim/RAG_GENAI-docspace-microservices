@@ -1,0 +1,23 @@
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: __REDIS_SECRET_NAME__
+  namespace: docspace
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    clientID: "__PARSING_CLIENT_ID__"
+    keyvaultName: "kv-docspace-dev01"
+    tenantId: "__AZURE_TENANT_ID__"
+    objects: |
+      array:
+        - |
+          objectName: "redis-access-key"
+          objectType: secret
+  secretObjects:
+    - secretName: __REDIS_SECRET_NAME__
+      type: Opaque
+      data:
+        - objectName: "redis-access-key"
+          key: REDIS_ACCESS_KEY

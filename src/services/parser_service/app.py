@@ -1,6 +1,5 @@
 import os
 from datetime import datetime
-from pathlib import Path
 
 import redis
 from fastapi import FastAPI
@@ -9,6 +8,8 @@ from rq import Queue
 from utils.job_status import JobStatus
 from utils.logger import create_logger
 
+from config import DATA_DIR, REDIS_URL
+
 logger = create_logger("parser_api", "logs/parser_api.log")
 
 # Initialize FastAPI app
@@ -16,15 +17,10 @@ app = FastAPI()
 logger.info("[PARSER SERVICE] Starting parser service.")
 
 # Data directory
-DATA_DIR = (
-    Path("/app/data/bronze")
-    if os.getenv("ENV") == "production"
-    else Path("data/bronze").resolve()
-)
+INPUT_DIR = DATA_DIR / "bronze"
 
 # Redis service
-redis_host = "redis" if os.getenv("ENV") == "production" else "localhost"
-redis_conn = redis.Redis(host=redis_host, port=6379)
+redis_conn = redis.Redis.from_url(REDIS_URL)
 jobs_queue = Queue("parsing_jobs", connection=redis_conn)
 logger.info("[PARSER SERVICE] Connected to Redis and initialized jobs queue.")
 
@@ -76,7 +72,7 @@ def submit_parsing_job(job_data: JobData) -> JobResponse:
         job_data.document_id,
         job_data.relative_path,
     )
-    document_path = DATA_DIR / job_data.relative_path
+    document_path = INPUT_DIR / job_data.relative_path
 
     # Check that the document exists
     if not os.path.exists(document_path):

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-app
+  namespace: docspace
+spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+    - "__ALLOWED_IP__"
+  selector:
+    app: web-app
+  ports:
+  - port: 80
+    targetPort: 4200
