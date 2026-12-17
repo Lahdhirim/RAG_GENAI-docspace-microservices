@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS documents (
     file_name VARCHAR(255) NOT NULL,
     extension VARCHAR(10) NOT NULL,
     content_hash CHAR(64) NOT NULL,
+    INDEX idx_documents_content_hash (content_hash),
 
     size_bytes BIGINT UNSIGNED NOT NULL,
     file_created_at DATETIME NULL,
@@ -33,14 +34,6 @@ CREATE TABLE IF NOT EXISTS documents (
 """
 try:
     cursor.execute(documents_creation_query)
-    # CREATE TABLE IF NOT EXISTS leaves existing installations unchanged.
-    cursor.execute(
-        "SHOW INDEX FROM documents WHERE Key_name = 'idx_documents_content_hash'"
-    )
-    if not cursor.fetchall():
-        cursor.execute(
-            "CREATE INDEX idx_documents_content_hash ON documents (content_hash)"
-        )
     logger.info("[TABLES DOCUMENTS] Table created successfully.")
 except Exception as e:
     logger.error("[TABLES DOCUMENTS] Error creating table: %s", e)
