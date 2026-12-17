@@ -159,15 +159,17 @@ class RetentionTests(MySQLCase):
         )
         self.assertFalse(self.output.exists())
 
-    def test_upgrade_uses_last_change_for_already_missing_files(self):
-        self.cursor.execute(
-            "ALTER TABLE documents DROP INDEX idx_documents_missing, DROP COLUMN missing_since"
-        )
-        self.cursor.execute(
-            "UPDATE documents SET is_present=FALSE, updated_at=NOW() - INTERVAL 8 DAY"
-        )
+    def test_retention_uses_only_the_recorded_absence(self):
+        self.cursor.execute("""
+            UPDATE documents SET is_present=FALSE, missing_since=NOW(),
+                updated_at=NOW() - INTERVAL 30 DAY
+        """)
         self.install_schema()
-        self.install_schema()
+        self.purge()
+        self.assertEqual(self.rows("SELECT missing_since=NOW() FROM documents"), [(1,)])
+        self.cursor.execute("""
+            UPDATE documents SET missing_since=NOW() - INTERVAL 8 DAY, updated_at=NOW()
+        """)
         self.purge()
         self.assertEqual(
             self.rows("SELECT document_id FROM deleted_documents"), [("doc",)]

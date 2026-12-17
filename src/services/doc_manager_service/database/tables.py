@@ -1,7 +1,6 @@
 import logging
 
 from database.connection import connection, cursor
-from database.retention import ensure_retention_schema
 
 logger = logging.getLogger("database")
 
@@ -20,6 +19,7 @@ CREATE TABLE IF NOT EXISTS documents (
     file_accessed_at DATETIME NULL,
 
     is_present BOOLEAN NOT NULL DEFAULT TRUE,
+    missing_since DATETIME(6) NULL,
     submission_status ENUM('NOT_SUBMITTED', 'SUBMITTED', 'FAILED')
         NOT NULL DEFAULT 'NOT_SUBMITTED',
     submission_error TEXT NULL,
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS documents (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
     
+    INDEX idx_documents_missing (is_present, missing_since),
     INDEX idx_documents_to_parse (submission_status, is_parsed, is_present)
 );
 """
@@ -73,7 +74,28 @@ except Exception as e:
     logger.error("[TABLES JOBS] Error creating table: %s", e)
     raise e
 
-ensure_retention_schema(cursor)
+deleted_documents_creation_query = """
+CREATE TABLE IF NOT EXISTS deleted_documents (
+    archive_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    document_id CHAR(64) NOT NULL,
+    relative_path VARCHAR(1024) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    extension VARCHAR(10) NOT NULL,
+    content_hash CHAR(64) NOT NULL,
+    size_bytes BIGINT UNSIGNED NOT NULL,
+    file_created_at DATETIME NULL,
+    file_modified_at DATETIME NULL,
+    file_accessed_at DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    missing_since DATETIME(6) NOT NULL,
+    deleted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    content LONGTEXT NULL,
+    cleanup_pending BOOLEAN NOT NULL DEFAULT FALSE,
+    INDEX idx_deleted_cleanup (cleanup_pending),
+    INDEX idx_deleted_document (document_id)
+);
+"""
+cursor.execute(deleted_documents_creation_query)
 
 # Close the cursor and connection to the database
 cursor.close()

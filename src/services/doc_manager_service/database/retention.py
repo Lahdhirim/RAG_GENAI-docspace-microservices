@@ -5,44 +5,6 @@ import logging
 logger = logging.getLogger("database")
 
 
-def ensure_retention_schema(cursor):
-    """Upgrade existing volumes as well as databases created by database.tables."""
-    cursor.execute("SHOW COLUMNS FROM documents LIKE 'missing_since'")
-    if not cursor.fetchall():
-        cursor.execute("""
-            ALTER TABLE documents
-            ADD COLUMN missing_since DATETIME(6) NULL,
-            ADD INDEX idx_documents_missing (is_present, missing_since)
-        """)
-
-    # Legacy rows have been absent since at least their last database update.
-    cursor.execute("""
-        UPDATE documents SET missing_since = updated_at, updated_at = updated_at
-        WHERE is_present = FALSE AND missing_since IS NULL
-    """)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS deleted_documents (
-            archive_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            document_id CHAR(64) NOT NULL,
-            relative_path VARCHAR(1024) NOT NULL,
-            file_name VARCHAR(255) NOT NULL,
-            extension VARCHAR(10) NOT NULL,
-            content_hash CHAR(64) NOT NULL,
-            size_bytes BIGINT UNSIGNED NOT NULL,
-            file_created_at DATETIME NULL,
-            file_modified_at DATETIME NULL,
-            file_accessed_at DATETIME NULL,
-            created_at DATETIME NOT NULL,
-            missing_since DATETIME(6) NOT NULL,
-            deleted_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-            content LONGTEXT NULL,
-            cleanup_pending BOOLEAN NOT NULL DEFAULT FALSE,
-            INDEX idx_deleted_cleanup (cleanup_pending),
-            INDEX idx_deleted_document (document_id)
-        )
-    """)
-
-
 def archive_expired_documents(connection):
     """Lock a bounded batch so a restore or a second worker can't race the archive."""
     connection.start_transaction()
