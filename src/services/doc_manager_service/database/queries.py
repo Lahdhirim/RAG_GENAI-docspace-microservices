@@ -38,7 +38,8 @@ def mark_document_as_present_query(document_id: str) -> None:
     """Set is_present to TRUE for a restored document."""
     try:
         cursor.execute(
-            "UPDATE documents SET is_present = TRUE WHERE id = %s AND is_present = FALSE",
+            "UPDATE documents SET is_present = TRUE, missing_since = NULL "
+            "WHERE id = %s AND is_present = FALSE",
             (document_id,),
         )
 
@@ -64,7 +65,8 @@ def mark_document_as_deleted_query(document_id: str) -> None:
     """Set is_present to FALSE for an absent document."""
     try:
         cursor.execute(
-            "UPDATE documents SET is_present = FALSE WHERE id = %s AND is_present = TRUE",
+            "UPDATE documents SET is_present = FALSE, missing_since = CURRENT_TIMESTAMP(6) "
+            "WHERE id = %s AND is_present = TRUE",
             (document_id,),
         )
 

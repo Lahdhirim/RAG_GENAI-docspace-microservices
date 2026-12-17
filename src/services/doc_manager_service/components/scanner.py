@@ -20,6 +20,11 @@ def timeConvert(atime):
     return datetime.fromtimestamp(atime)
 
 
+def _raise_scan_error(error: OSError) -> None:
+    """An unreadable subfolder must never count as a batch of missing PDFs."""
+    raise error
+
+
 def scan_documents(directory) -> list[Document]:
     """Recursively scan a directory and build a Document for each file found."""
     logger.info(
@@ -30,7 +35,7 @@ def scan_documents(directory) -> list[Document]:
         raise FileNotFoundError(f"Directory not found: {directory}")
 
     documents = []
-    for root, _, files in os.walk(directory):
+    for root, _, files in os.walk(directory, onerror=_raise_scan_error):
         for file in files:
             # Relative path
             relative_path = os.path.relpath(
@@ -228,7 +233,7 @@ def mark_present_documents(
     return present_documents, failed_documents
 
 
-def sync_documents(directory: str) -> None:
+def sync_documents(directory: str) -> bool:
     """Synchronize the documents table with the files found in a directory."""
     logger.info("=" * 80)
     logger.info(
@@ -279,4 +284,4 @@ def sync_documents(directory: str) -> None:
         f"[SYNC DOCUMENTS] Finished document synchronization for directory: {directory}"
     )
     logger.info("=" * 80)
-    return None
+    return not (f2a_documents or f2u_documents or f2p_documents)

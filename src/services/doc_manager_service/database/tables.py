@@ -1,6 +1,7 @@
 import logging
 
 from database.connection import connection, cursor
+from database.retention import ensure_retention_schema
 
 logger = logging.getLogger("database")
 
@@ -71,6 +72,8 @@ try:
 except Exception as e:
     logger.error("[TABLES JOBS] Error creating table: %s", e)
     raise e
+
+ensure_retention_schema(cursor)
 
 # Close the cursor and connection to the database
 cursor.close()
