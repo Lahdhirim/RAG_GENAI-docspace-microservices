@@ -203,17 +203,14 @@ def _reuse_result(document: Document, content: str) -> None:
     job_id = f"reuse-{uuid4()}"
     temporary = output.with_name(f".{job_id}.tmp")
     document_path = DATA_DIR / "bronze" / relative
-    with insert_reused_job_query(
-        document, job_id, str(document_path), content, str(output)
-    ) as inserted:
-        if not inserted:
-            return
-        try:
-            temporary.write_text(content, encoding="utf-8")
-            temporary.replace(output)
-        except Exception:
-            temporary.unlink(missing_ok=True)
-            raise
+    try:
+        temporary.write_text(content, encoding="utf-8")
+        temporary.replace(output)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
+
+    insert_reused_job_query(document, job_id, str(document_path), content, str(output))
 
 
 def documents_to_submit(documents: list[Document]) -> list[Document]:
