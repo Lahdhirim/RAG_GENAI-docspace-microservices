@@ -1,4 +1,5 @@
 from datetime import datetime
+from urllib.parse import quote
 
 import requests
 from database.queries import (
@@ -97,10 +98,14 @@ def update_is_ingested_status(job_updates: dict[str, dict]) -> None:
         if status == JobStatus.COMPLETED:
             documents = job_data.get("documents", {})
             for document_id, document_data in documents.items():
+                if document_data.get("status") != "PROCESSED":
+                    continue
                 document_path = document_data.get("silver_relative_path")
+                if not document_path:
+                    continue
                 try:
                     response = requests.get(
-                        f"{GRAPH_SERVICE_URL}/check_document/{document_path}",
+                        f"{GRAPH_SERVICE_URL}/check_document/{quote(document_path)}",
                         timeout=10,
                     )
                     response.raise_for_status()
