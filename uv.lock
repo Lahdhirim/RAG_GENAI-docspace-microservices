@@ -80,6 +80,7 @@ dependencies = [
     { name = "mysql-connector-python" },
     { name = "neo4j" },
     { name = "shared" },
+    { name = "sqlglot" },
 ]
 
 [package.metadata]
@@ -89,6 +90,7 @@ requires-dist = [
     { name = "mysql-connector-python", specifier = ">=26.10.0" },
     { name = "neo4j", specifier = ">=5.26.0" },
     { name = "shared", editable = "src/shared" },
+    { name = "sqlglot", specifier = ">=30.40.0" },
 ]
 
 [[package]]
