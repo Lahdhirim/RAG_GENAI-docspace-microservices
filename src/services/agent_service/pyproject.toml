@@ -10,5 +10,4 @@ dependencies = [
     "mysql-connector-python>=26.10.0",
     "neo4j>=5.26.0",
     "shared",
-    "sqlglot>=30.40.0",
 ]
