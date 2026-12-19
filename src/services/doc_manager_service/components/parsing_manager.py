@@ -42,8 +42,8 @@ def submit_parsing_jobs(documents: list[Document]) -> tuple[dict, dict]:
                 timeout=10,
             )
             response.raise_for_status()
-            reponse_data = response.json()
-            job_status = reponse_data.get("status")
+            response_data = response.json()
+            job_status = response_data.get("status")
 
             if job_status == JobStatus.QUEUED:
                 logger.info(
@@ -53,11 +53,11 @@ def submit_parsing_jobs(documents: list[Document]) -> tuple[dict, dict]:
                     document.relative_path,
                 )
                 submitted_documents[document.id] = {
-                    "job_id": reponse_data.get("job_id"),
-                    "document_id": reponse_data.get("document_id"),
-                    "relative_path": reponse_data.get("document_path"),
+                    "job_id": response_data.get("job_id"),
+                    "document_id": response_data.get("document_id"),
+                    "relative_path": response_data.get("document_path"),
                     "submitted_at": datetime.fromisoformat(
-                        reponse_data.get("submitted_at")
+                        response_data.get("submitted_at")
                     ),
                     "status": job_status,
                     "error": None,
@@ -73,10 +73,10 @@ def submit_parsing_jobs(documents: list[Document]) -> tuple[dict, dict]:
                 )
                 failed_documents[document.id] = {
                     "job_id": None,
-                    "document_id": reponse_data.get("document_id"),
-                    "relative_path": reponse_data.get("document_path"),
+                    "document_id": response_data.get("document_id"),
+                    "relative_path": response_data.get("document_path"),
                     "status": JobStatus.FAILED,
-                    "error": reponse_data.get("error"),
+                    "error": response_data.get("error"),
                 }
 
         except requests.RequestException as e:

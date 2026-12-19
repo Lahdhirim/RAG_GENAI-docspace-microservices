@@ -203,6 +203,14 @@ def get_job_status(job_id: str) -> JobResponse:
 async def check_document(document_path: str) -> dict:
     """Check if a document exists in the Cognee dataset."""
 
+    if app.state.dataset_id is None:
+        logger.warning("[CHECK DOCUMENT] Dataset ID not set, fetching...")
+        app.state.dataset_id = await get_dataset_id()
+
+    if app.state.dataset_id is None:
+        logger.error("[CHECK DOCUMENT] Failed to fetch dataset ID.")
+        return {"exists": False}
+
     # Fetch current documents from the database
     documents = await cognee.datasets.list_data(app.state.dataset_id)
 

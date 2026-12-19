@@ -17,6 +17,7 @@ class Document(BaseModel):
 
     id: str
     relative_path: str
+    silver_relative_path: str | None = None
     filename: str
     extension: str
     content_hash: str
