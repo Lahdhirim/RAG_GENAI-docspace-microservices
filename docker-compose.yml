@@ -29,6 +29,7 @@ services:
     build:
       context: .
       dockerfile: src/services/doc_manager_service/Dockerfile
+    image: docspace-doc-manager
     restart: always
     ports:
       - "8000:8000"
@@ -42,9 +43,7 @@ services:
       - ./data:/app/data
 
   doc_manager_worker:
-    build:
-      context: .
-      dockerfile: src/services/doc_manager_service/Dockerfile
+    image: docspace-doc-manager
     restart: always
     command: ["python", "worker.py"]
     depends_on:
@@ -109,9 +108,50 @@ services:
     ports:
       - "7687:7687" # Bolt
       - "7474:7474" # HTTP
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     volumes:
       - neo4j-data:/data
       - neo4j_logs:/logs
+  
+  graph_api:
+    build:
+      context: .
+      dockerfile: src/services/graph_rag_service/Dockerfile
+    image: docspace-graph
+    restart: always
+    ports:
+      - "8002:8002"
+    depends_on:
+      redis:
+          condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8002"]
+    env_file:
+      - ./.env
+    volumes:
+      - ./data:/app/data
+
+  graph_worker:
+    image: docspace-graph
+    restart: always
+    command: ["python", "worker.py"]
+    depends_on:
+      graph_api:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    env_file:
+      - ./.env
+    volumes:
+      - ./data:/app/data
 
   web_app:
     build:
