@@ -110,7 +110,7 @@ def get_documents_query() -> list[Document]:
                     is_parsed=row["is_parsed"],
                     graph_submission_status=row["graph_submission_status"],
                     graph_submission_error=row["graph_submission_error"],
-                    is_graph_processed=row["is_graph_processed"],
+                    is_ingested=row["is_ingested"],
                     created_at=row["created_at"],
                     updated_at=row["updated_at"],
                 )
@@ -146,7 +146,7 @@ def get_document_query(document_id: str) -> Document | None:
                 is_parsed=row["is_parsed"],
                 graph_submission_status=row["graph_submission_status"],
                 graph_submission_error=row["graph_submission_error"],
-                is_graph_processed=row["is_graph_processed"],
+                is_ingested=row["is_ingested"],
                 created_at=row["created_at"],
                 updated_at=row["updated_at"],
             )
