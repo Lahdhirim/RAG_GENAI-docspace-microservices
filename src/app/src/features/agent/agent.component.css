@@ -227,9 +227,39 @@ h3 span {
 .answer ::ng-deep th {
   background: #f4f7fa;
 }
-.thinking {
+.activity,
+summary {
   color: var(--green);
   font-size: 13px;
+}
+details {
+  border-left: 2px solid #cde7de;
+  padding-left: 14px;
+  margin: 8px 0 16px;
+  font-size: 12px;
+}
+summary {
+  cursor: pointer;
+}
+.step {
+  margin-top: 8px;
+}
+.step-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.step-heading .warning {
+  margin: 0;
+}
+.step pre {
+  padding: 8px 12px;
+  margin: 4px 0;
+  white-space: pre-wrap;
+  background: #f4f7fa;
+  border-radius: 6px;
 }
 .composer {
   width: min(90%, 820px);

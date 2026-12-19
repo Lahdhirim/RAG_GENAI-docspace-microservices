@@ -1,7 +1,10 @@
 const { createHash, randomUUID } = require("node:crypto");
 
+const { conversation, stream } = require("./agent.activity.cjs");
+
 const target = process.env.AGENT_SERVICE_URL || "http://agent_service:4096";
-const route = /^\/api\/agent\/sessions(?:\/(ses_[a-zA-Z0-9]+)(\/message)?)?$/;
+const route =
+  /^\/api\/agent\/sessions(?:\/(ses_[a-zA-Z0-9]+)(\/(?:message|events|abort))?)?$/;
 
 // OpenCode has a shared project history. Scope the web sessions to this browser
 // and keep CLI sessions, tool results and provider details out of the web API.
@@ -28,21 +31,13 @@ async function opencode(path, method = "GET", body) {
   });
   if (!response.ok)
     throw new Error("OpenCode request failed", { cause: response.status });
-  return response.json();
-}
-
-function message({ info, parts }) {
-  const text = parts
-    .filter((p) => p.type === "text" && !p.ignored && !p.synthetic)
-    .map((p) => p.text)
-    .join("\n\n");
-  return { role: info.role, text, failed: Boolean(info.error) };
+  return response.status === 204 ? true : response.json();
 }
 
 async function handle(req, res) {
   const match = route.exec(req.url);
   if (!match) return res.writeHead(404).end();
-  const [, id, messages] = match;
+  const [, id, action] = match;
   const prefix = browserPrefix(req, res);
   const summary = ({ id, title, time }) => ({
     id,
@@ -65,24 +60,22 @@ async function handle(req, res) {
   if (!id) return res.writeHead(405).end();
   const session = await opencode("/" + id);
   if (!session.title.startsWith(prefix)) return res.writeHead(404).end();
+  if (action === "/events" && req.method === "GET")
+    return stream(res, target, id, opencode);
+  if (action === "/abort" && req.method === "POST")
+    return reply(await opencode("/" + id + "/abort", "POST"));
   const status = await opencode("/status");
   const busy = Boolean(status[id] && status[id].type !== "idle");
   const path = `/${id}/message`;
-  if (messages && req.method === "GET") {
+  if (action === "/message" && req.method === "GET") {
     const history = await opencode(path);
-    return reply({
-      busy,
-      messages: history
-        .filter((m) => m.info.role === "user" || !m.info.summary)
-        .map(message)
-        .filter((m) => m.text || m.failed),
-    });
+    return reply({ busy, messages: conversation(history) });
   }
   if (busy) return res.writeHead(409).end();
-  if (!messages && req.method === "DELETE") {
+  if (!action && req.method === "DELETE") {
     return reply(await opencode("/" + id, "DELETE"));
   }
-  if (messages && req.method === "POST") {
+  if (action === "/message" && req.method === "POST") {
     let text = "";
     req.setEncoding("utf8");
     for await (const chunk of req) {
@@ -96,10 +89,10 @@ async function handle(req, res) {
         title: prefix + text.replace(/\s+/g, " ").slice(0, 80),
       });
     }
-    const result = await opencode(path, "POST", {
+    await opencode("/" + id + "/prompt_async", "POST", {
       parts: [{ type: "text", text }],
     });
-    return reply(message(result));
+    return reply(true);
   }
   return res.writeHead(405).end();
 }
@@ -122,7 +115,8 @@ module.exports = {
     try {
       await handle(req, res);
     } catch (error) {
-      res.writeHead(error.cause === 404 ? 404 : 502).end();
+      if (!res.headersSent)
+        res.writeHead(error.cause === 404 ? 404 : 502).end();
     }
     return req.url;
   },

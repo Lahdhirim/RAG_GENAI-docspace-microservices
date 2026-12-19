@@ -5,7 +5,14 @@ import { firstValueFrom } from "rxjs";
 interface Message {
   role: "user" | "assistant";
   text: string;
-  failed?: boolean;
+  error?: string;
+  stopped?: boolean;
+  steps?: {
+    label: string;
+    status: "pending" | "running" | "completed" | "error";
+    duration?: number;
+    query?: string;
+  }[];
 }
 
 interface History {
@@ -19,6 +26,9 @@ export interface Session {
   updated: number;
   messages?: Message[];
   busy?: boolean;
+  activity?: string;
+  startedAt?: number;
+  stopping?: boolean;
   loading?: boolean;
   error?: string;
 }
@@ -29,6 +39,7 @@ const selection = "docspace.activeSession";
 @Injectable({ providedIn: "root" })
 export class AgentService {
   private readonly http = inject(HttpClient);
+  private readonly streams = new Map<string, EventSource>();
   private readonly selected = signal(sessionStorage.getItem(selection));
   readonly sessions = signal<Session[]>([]);
   readonly active = computed(() =>
@@ -48,6 +59,8 @@ export class AgentService {
     this.error.set("");
     try {
       const sessions = await firstValueFrom(this.http.get<Session[]>(endpoint));
+      for (const stream of this.streams.values()) stream.close();
+      this.streams.clear();
       this.sessions.set(sessions.sort((a, b) => b.updated - a.updated));
       this.select(this.active() ?? sessions[0]);
     } catch {
@@ -81,15 +94,57 @@ export class AgentService {
       const history = await firstValueFrom(
         this.http.get<History>(`${endpoint}/${id}/message`),
       );
-      this.update(id, { ...history, loading: false });
-      // A page reload may have interrupted the browser's original POST.
-      if (history.busy) setTimeout(() => this.history(id), 2500);
+      this.update(id, {
+        ...history,
+        loading: false,
+        activity: "",
+        stopping: false,
+      });
+      if (history.busy) this.watch(id, history.messages);
     } catch {
       this.update(id, {
         loading: false,
         busy: false,
         error: "Could not load this conversation.",
       });
+    }
+  }
+
+  private watch(id: string, messages: Message[]) {
+    const source = new EventSource(`${endpoint}/${id}/events`);
+    this.streams.set(id, source);
+    const previous =
+      messages.at(-1)?.role === "assistant" ? messages.slice(0, -1) : messages;
+    const finish = () => {
+      source.close();
+      this.streams.delete(id);
+      this.history(id);
+    };
+    source.onmessage = (event) => {
+      const { done, answer, activity, startedAt } = JSON.parse(event.data);
+      if (done) return finish();
+      this.update(id, {
+        activity,
+        startedAt,
+        messages: answer ? [...previous, answer] : messages,
+      });
+    };
+    source.onerror = () => {
+      source.close();
+      this.update(id, { activity: "Reconnecting…" });
+      setTimeout(() => {
+        if (this.streams.get(id) === source) finish();
+      }, 2500);
+    };
+  }
+
+  async stop(id: string) {
+    this.update(id, { stopping: true });
+    try {
+      await firstValueFrom(this.http.post(`${endpoint}/${id}/abort`, {}));
+    } catch {
+      this.update(id, { stopping: false });
+      this.error.set("Could not stop the agent. Please try again.");
     }
   }
 
@@ -144,6 +199,7 @@ export class AgentService {
     this.update(id, {
       messages,
       busy: true,
+      startedAt: Date.now(),
       updated: Date.now(),
       title: session.title || text.replace(/\s+/g, " ").slice(0, 80),
     });
@@ -151,10 +207,8 @@ export class AgentService {
       [...list].sort((a, b) => b.updated - a.updated),
     );
     try {
-      const answer = await firstValueFrom(
-        this.http.post<Message>(`${endpoint}/${id}/message`, text),
-      );
-      this.update(id, { messages: [...messages, answer], busy: false });
+      await firstValueFrom(this.http.post(`${endpoint}/${id}/message`, text));
+      this.watch(id, messages);
     } catch {
       this.drafts.set(id, text);
       this.update(id, {
