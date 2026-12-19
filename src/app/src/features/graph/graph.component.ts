@@ -22,6 +22,11 @@ const graphStyles = `<style>
   templateUrl: "./graph.component.html",
   styleUrls: ["../documents/documents.component.css"],
   styles: `
+    .graph-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
     iframe {
       display: block;
       width: 100%;
@@ -47,5 +52,17 @@ export class GraphComponent {
       this.graphUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
       onCleanup(() => URL.revokeObjectURL(url));
     });
+  }
+
+  downloadGraph() {
+    const html = this.graph.snapshot();
+    if (!html) return;
+
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(html);
+    link.href = url;
+    link.download = "docspace-graph.html";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 }
