@@ -75,11 +75,21 @@ name = "agent-service"
 version = "0.1.0"
 source = { virtual = "src/services/agent_service" }
 dependencies = [
+    { name = "dotenv" },
     { name = "fastmcp" },
+    { name = "mysql-connector-python" },
+    { name = "neo4j" },
+    { name = "shared" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "fastmcp", specifier = ">=4.2.10" }]
+requires-dist = [
+    { name = "dotenv", specifier = ">=0.9.9" },
+    { name = "fastmcp", specifier = ">=4.2.10" },
+    { name = "mysql-connector-python", specifier = ">=26.10.0" },
+    { name = "neo4j", specifier = ">=5.26.0" },
+    { name = "shared", editable = "src/shared" },
+]
 
 [[package]]
 name = "aiofile"

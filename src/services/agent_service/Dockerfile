@@ -24,6 +24,7 @@ RUN uv sync --package agent_service --no-dev
 
 # Change working directory
 WORKDIR /app/src/services/agent_service/opencode
+ENV PYTHONPATH="/app/src/services/agent_service"
 
 # Run opencode server
 EXPOSE 4096
