@@ -2,12 +2,14 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import cognee
 import redis
 from cognee.infrastructure.databases.graph import get_graph_engine
 from cognee.modules.engine.operations.setup import setup
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+from fastapi.responses import HTMLResponse
 from models.document_status import DocumentStatus
 from pydantic import BaseModel
 from rq import Queue
@@ -62,6 +64,29 @@ def read_root():
 @app.get("/health")
 async def health_check():
     return {"status": "OK"}
+
+
+@app.post("/visualize_graph", response_class=HTMLResponse)
+async def visualize_graph():
+    """Render the current Docspace graph on demand."""
+    if await get_dataset_id() is None:
+        return Response(status_code=204)
+
+    with TemporaryDirectory() as directory:
+        html = await cognee.visualize_graph(
+            str(Path(directory) / "graph.html"),
+            dataset="docspace",
+            full=True,
+            include_session_events=False,
+        )
+
+    return HTMLResponse(
+        html,
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "sandbox allow-scripts",
+        },
+    )
 
 
 class JobResponse(BaseModel):

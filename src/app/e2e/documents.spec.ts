@@ -85,7 +85,10 @@ test("documents, local filters, sorting, pagination, metadata and responsive lay
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(10);
   expect(calls).toEqual(["GET", "GET"]);
-  await expect(page.getByRole("button", { name: /OpenSearch/ })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Graph" })).toHaveAttribute(
+    "href",
+    "/graph",
+  );
   expect(
     await page.evaluate(
       () =>
