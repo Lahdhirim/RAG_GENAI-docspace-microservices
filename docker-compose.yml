@@ -47,6 +47,8 @@ services:
     restart: always
     command: ["python", "worker.py"]
     depends_on:
+      doc-manager-api:
+        condition: service_started
       db:
         condition: service_healthy
       parsing_api:
