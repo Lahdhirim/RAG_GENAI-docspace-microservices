@@ -2,11 +2,15 @@
   <div>
     <p class="eyebrow">GRAPH</p>
     <h1>Knowledge graph<span>.</span></h1>
-    <p class="intro" role="status">{{ message() }}</p>
+    <p class="intro" role="status">{{ graph.message() }}</p>
   </div>
-  <button class="button primary" (click)="refresh()" [disabled]="loading()">
+  <button
+    class="button primary"
+    (click)="graph.refresh()"
+    [disabled]="graph.loading()"
+  >
     <span aria-hidden="true">↻</span>
-    {{ loading() ? "Refreshing…" : "Refresh graph" }}
+    {{ graph.loading() ? "Refreshing…" : "Refresh graph" }}
   </button>
 </section>
 @if (graphUrl(); as url) {

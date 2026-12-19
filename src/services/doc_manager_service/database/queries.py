@@ -628,23 +628,31 @@ def update_ingestion_status(document_id: str) -> bool:
 
 
 def get_documents_to_ingest() -> list[Document]:
-    """Return present parsed documents that have never been submitted for ingestion."""
+    """Return up to 25 eligible documents, oldest first."""
     try:
         cursor.execute("""
             SELECT d.*, p.silver_relative_path
             FROM documents d
-            INNER JOIN parsing_jobs p ON p.document_id = d.id
+            INNER JOIN parsing_jobs p ON p.job_id = (
+                SELECT j.job_id
+                FROM parsing_jobs j
+                WHERE j.document_id = d.id
+                  AND j.status = 'COMPLETED'
+                  AND j.silver_relative_path IS NOT NULL
+                ORDER BY j.submitted_at DESC, j.job_id DESC
+                LIMIT 1
+            )
             WHERE d.is_ingested = FALSE
             AND d.graph_submission_status = 'NOT_SUBMITTED'
             AND d.is_present = TRUE
             AND d.is_parsed = TRUE
-            AND p.status = 'COMPLETED'
-            AND p.silver_relative_path IS NOT NULL
             AND NOT EXISTS (
                 SELECT 1
                 FROM graph_jobs g
                 WHERE g.document_id = d.id
             )
+            ORDER BY d.created_at, d.id
+            LIMIT 25
         """)
 
         rows = cursor.fetchall()

@@ -1,4 +1,5 @@
-/** Contract returned by FastAPI's Document model on feat/parser-service. */
+type SubmissionStatus = "NOT_SUBMITTED" | "SUBMITTED" | "FAILED";
+
 export interface DocumentRecord {
   id: string;
   relative_path: string;
@@ -11,8 +12,11 @@ export interface DocumentRecord {
   file_accessed_at: string | null;
   is_present: boolean;
   is_parsed: boolean;
-  submission_status?: "NOT_SUBMITTED" | "SUBMITTED" | "FAILED";
-  submission_error?: string | null;
+  parsing_submission_status?: SubmissionStatus;
+  parsing_submission_error?: string | null;
+  graph_submission_status?: SubmissionStatus;
+  graph_submission_error?: string | null;
+  is_ingested?: boolean;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -53,13 +57,19 @@ export function isDocumentsResponse(
       row["size_bytes"] >= 0 &&
       typeof row["is_present"] === "boolean" &&
       typeof row["is_parsed"] === "boolean" &&
-      (row["submission_status"] === undefined ||
-        ["NOT_SUBMITTED", "SUBMITTED", "FAILED"].includes(
-          row["submission_status"] as string,
-        )) &&
-      (row["submission_error"] === undefined ||
-        row["submission_error"] === null ||
-        typeof row["submission_error"] === "string") &&
+      (row["is_ingested"] === undefined ||
+        typeof row["is_ingested"] === "boolean") &&
+      ["parsing", "graph"].every((stage) => {
+        const status = row[stage + "_submission_status"];
+        const error = row[stage + "_submission_error"];
+        return (
+          (status === undefined ||
+            ["NOT_SUBMITTED", "SUBMITTED", "FAILED"].includes(
+              status as string,
+            )) &&
+          (error === undefined || error === null || typeof error === "string")
+        );
+      }) &&
       dates.every(
         (key) =>
           row[key] === null ||
