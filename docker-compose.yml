@@ -168,6 +168,24 @@ services:
     volumes:
       - ./data:/app/data
       - cognee-data:/app/cognee
+  
+  agent_service:
+    build:
+      context: .
+      dockerfile: src/services/agent_service/Dockerfile
+    restart: always
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    ports:
+      - "4096:4096"
+    volumes:
+      - ./data:/app/data:ro
+      - opencode_data:/root/.local/share/opencode
 
   web_app:
     build:
@@ -185,4 +203,5 @@ volumes:
   redis-data:
   neo4j-data:
   neo4j_logs:
+  opencode_data:
   cognee-data:

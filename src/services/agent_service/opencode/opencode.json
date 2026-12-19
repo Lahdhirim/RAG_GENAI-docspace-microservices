@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "{env:AGENT_MODEL}",
+  "provider": {
+    "openrouter": {
+      "options": {
+        "apiKey": "{env:AGENT_MODEL_API_KEY}"
+      }
+    }
+  },
+  "mcp": {
+    "docspace": {
+      "type": "local",
+      "command": [
+        "/app/.venv/bin/python",
+        "/app/src/services/agent_service/mcp_server/server.py"
+      ],
+      "enabled": true
+    }
+  },
+  "permission": {
+    "bash": "deny",
+    "edit": "deny"
+  }
+}

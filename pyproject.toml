@@ -22,7 +22,8 @@ members = [
     "src/services/parser_service",
     "src/services/doc_manager_service",
     "src/services/graph_rag_service",
-    "src/shared"
+    "src/shared",
+    "src/services/agent_service"
 ]
 
 [tool.uv.sources]

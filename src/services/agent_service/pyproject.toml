@@ -1,0 +1,9 @@
+[project]
+name = "agent_service"
+version = "0.1.0"
+description = "Agentic AI Service"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=4.2.10",
+]
