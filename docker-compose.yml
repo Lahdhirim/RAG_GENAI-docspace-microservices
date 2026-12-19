@@ -30,6 +30,7 @@ services:
       context: .
       dockerfile: src/services/doc_manager_service/Dockerfile
     image: docspace-doc-manager
+    pull_policy: never
     restart: always
     ports:
       - "8000:8000"
@@ -44,6 +45,7 @@ services:
 
   doc_manager_worker:
     image: docspace-doc-manager
+    pull_policy: never
     restart: always
     command: ["python", "worker.py"]
     depends_on:
@@ -127,6 +129,7 @@ services:
       context: .
       dockerfile: src/services/graph_rag_service/Dockerfile
     image: docspace-graph
+    pull_policy: never
     restart: always
     ports:
       - "8002:8002"
@@ -147,6 +150,7 @@ services:
 
   graph_worker:
     image: docspace-graph
+    pull_policy: never
     restart: always
     command: ["python", "worker.py"]
     depends_on:
