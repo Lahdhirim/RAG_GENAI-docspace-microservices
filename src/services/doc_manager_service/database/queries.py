@@ -433,6 +433,37 @@ def get_markdown_path_query(document_id: str, job_id: str | None = None) -> str 
 
 
 ##################################################### Graph Jobs Queries ###############################################
+def get_graph_statuses_query() -> list[tuple]:
+    """Return all graph jobs joined with their document filename, newest first."""
+    try:
+        cursor.execute("""
+            SELECT
+                j.job_id,
+                j.document_id,
+                d.file_name,
+                j.job_status,
+                j.submitted_at,
+                j.started_at,
+                j.finished_at,
+                j.waiting_duration,
+                j.execution_duration,
+                j.error,
+                j.document_status
+            FROM graph_jobs j
+            JOIN documents d ON d.id = j.document_id
+            ORDER BY j.submitted_at DESC, j.job_id, j.document_id
+        """)
+
+        rows = cursor.fetchall()
+        logger.info(f"[GET GRAPH STATUSES] Fetched {len(rows)} graph jobs.")
+        return [tuple(row[column] for column in cursor.column_names) for row in rows]
+
+    except Exception as e:
+        logger.error(f"[GET GRAPH STATUSES] Error: {e}")
+        connection.rollback()
+        raise
+
+
 def get_active_graph_jobs() -> list[dict]:
     """Return the jobs that are still queued, running or in an unknown state."""
     try:

@@ -8,7 +8,7 @@ export const JOB_STATUSES = [
   "UNKNOWN",
 ] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
-export interface ParsingJob {
+export interface JobRecord {
   job_id: string;
   document_id: string;
   filename: string;
@@ -19,21 +19,27 @@ export interface ParsingJob {
   waiting_duration: number | null;
   execution_duration: number | null;
   error: string | null;
+  document_status?: string;
   silver_relative_path: string | null;
 }
-/** Map the existing /parsing_statuses SQL projection; never assume object rows. */
-export function parseStatusesResponse(value: unknown): ParsingJob[] {
+/** Map the Document Manager SQL projection; never assume object rows. */
+export function parseStatusesResponse(
+  value: unknown,
+  graph = false,
+): JobRecord[] {
   if (
     !value ||
     typeof value !== "object" ||
     !("statuses" in value) ||
     !Array.isArray(value.statuses)
   )
-    throw new Error("The parsing statuses response format is invalid.");
+    throw new Error("The job statuses response format is invalid.");
   return value.statuses.map((row: unknown) => {
     if (
       !Array.isArray(row) ||
-      ![10, 11].includes(row.length) ||
+      (graph
+        ? row.length !== 11 || typeof row[10] !== "string"
+        : ![10, 11].includes(row.length)) ||
       ![0, 1, 2].every((i) => typeof row[i] === "string") ||
       !JOB_STATUSES.includes(row[3]) ||
       typeof row[4] !== "string" ||
@@ -55,7 +61,7 @@ export function parseStatusesResponse(value: unknown): ParsingJob[] {
         typeof row[10] === "string"
       )
     )
-      throw new Error("The parsing statuses response format is invalid.");
+      throw new Error("The job statuses response format is invalid.");
     return {
       job_id: row[0],
       document_id: row[1],
@@ -67,7 +73,8 @@ export function parseStatusesResponse(value: unknown): ParsingJob[] {
       waiting_duration: row[7],
       execution_duration: row[8],
       error: row[9],
-      silver_relative_path: row[10] ?? null,
+      document_status: graph ? row[10] : undefined,
+      silver_relative_path: graph ? null : (row[10] ?? null),
     };
   });
 }

@@ -37,6 +37,12 @@ import {
           ><span aria-hidden="true">⇄</span> Parsing</a
         >
         <a
+          routerLink="/graph-jobs"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">☷</span> Graph jobs</a
+        >
+        <a
           routerLink="/graph"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
@@ -73,6 +79,7 @@ export class AppComponent {
         const titles: Record<string, string> = {
           "/parsing": "Parsing",
           "/graph": "Graph",
+          "/graph-jobs": "Graph jobs",
         };
         this.pageTitle.set(titles[path] ?? "Documents");
         globalThis.document.title = `Docspace · ${this.pageTitle()}`;
