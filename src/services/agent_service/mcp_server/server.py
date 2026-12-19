@@ -1,37 +1,20 @@
-from database.graph_db import driver
-from database.sql_db import connection
 from fastmcp import FastMCP
-from utils.logger import create_logger
+from tools.graph_tools import (
+    find_entity,
+    get_entity_neighbors,
+    get_graph_schema,
+    query_graph,
+)
+from tools.sql_tools import get_sql_schema, query_sql
 
-logger = create_logger("server", "logs/server.log")
 mcp = FastMCP("docspace")
 
-cursor = connection.cursor(dictionary=True)
-
-
-@mcp.tool
-def query_sql(query: str) -> str:
-    """Query the documents SQL database using the provided query and return the result as a string."""
-    try:
-        cursor.execute(query)
-        result = cursor.fetchall()
-        return str(result)
-    except Exception as e:
-        logger.error(f"Error executing query: {e}")
-        return f"Error executing query: {e}"
-
-
-@mcp.tool
-def query_graph(query: str) -> str:
-    """Query the Neo4j Knowledge graph database using a Cypher query."""
-    try:
-        with driver.session() as session:
-            result = session.run(query)
-            return str(result.data())
-
-    except Exception as e:
-        logger.error(f"Error executing Cypher query: {e}")
-        return f"Error executing Cypher query: {e}"
+mcp.tool(get_sql_schema)
+mcp.tool(query_sql)
+mcp.tool(get_graph_schema)
+mcp.tool(find_entity)
+mcp.tool(get_entity_neighbors)
+mcp.tool(query_graph)
 
 
 if __name__ == "__main__":
