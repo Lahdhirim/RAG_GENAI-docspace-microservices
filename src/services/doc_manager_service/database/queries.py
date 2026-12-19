@@ -437,18 +437,9 @@ def get_active_graph_jobs() -> list[dict]:
     """Return the jobs that are still queued, running or in an unknown state."""
     try:
         cursor.execute(
-            "SELECT job_id, document_id, job_status FROM graph_jobs WHERE job_status IN ('QUEUED', 'RUNNING', 'UNKNOWN')"
+            "SELECT DISTINCT job_id FROM graph_jobs WHERE job_status IN ('QUEUED', 'RUNNING', 'UNKNOWN')"
         )
-        rows = cursor.fetchall()
-        jobs = []
-        for row in rows:
-            jobs.append(
-                {
-                    "job_id": row["job_id"],
-                    "document_id": row["document_id"],
-                    "status": row["job_status"],
-                }
-            )
+        jobs = cursor.fetchall()
         logger.info(f"[GET ACTIVE GRAPH JOBS] Fetched {len(jobs)} active graph jobs.")
         return jobs
 
@@ -463,6 +454,23 @@ def update_graph_job_status(job_id: str, job_data: dict) -> bool:
     documents = job_data.get("documents", {})
 
     try:
+        # Expired Redis jobs no longer carry the list of documents.
+        if job_data["status"] == "NOT_FOUND":
+            cursor.execute(
+                """
+                UPDATE graph_jobs
+                SET job_status = 'NOT_FOUND', error = %s
+                WHERE job_id = %s AND job_status IN ('QUEUED', 'RUNNING', 'UNKNOWN')
+                """,
+                (job_data.get("error"), job_id),
+            )
+            updated = cursor.rowcount > 0
+            connection.commit()
+            return updated
+
+        if not documents:
+            return False
+
         cursor.executemany(
             """
             UPDATE graph_jobs
