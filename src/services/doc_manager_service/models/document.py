@@ -24,9 +24,12 @@ class Document(BaseModel):
     file_created_at: datetime | None = None
     file_modified_at: datetime | None = None
     file_accessed_at: datetime | None = None
-    submission_status: SubmissionStatus = SubmissionStatus.NOT_SUBMITTED
-    submission_error: str | None = None
+    parsing_submission_status: SubmissionStatus = SubmissionStatus.NOT_SUBMITTED
+    parsing_submission_error: str | None = None
+    graph_submission_status: SubmissionStatus = SubmissionStatus.NOT_SUBMITTED
+    graph_submission_error: str | None = None
     is_present: bool = True
     is_parsed: bool = False
+    is_ingested: bool = False
     created_at: datetime | None = None
     updated_at: datetime | None = None

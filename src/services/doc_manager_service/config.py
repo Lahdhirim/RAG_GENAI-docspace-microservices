@@ -14,4 +14,5 @@ def initialize_config() -> dict:
 settings = initialize_config()
 DATA_DIR = Path(settings.get("data_dir"))
 PARSER_SERVICE_URL = settings.get("parser_service_url")
+GRAPH_SERVICE_URL = settings.get("graph_service_url")
 MYSQL_CONFIG = settings.get("mysql")

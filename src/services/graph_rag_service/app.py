@@ -1,7 +1,9 @@
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 
+import cognee
 import redis
 from cognee.infrastructure.databases.graph import get_graph_engine
 from fastapi import FastAPI
@@ -16,15 +18,30 @@ from config import REDIS_URL
 logger = create_logger("graph_service", "logs/graph_rag_service.log")
 
 
-# Initialize graph engine
+# Initialize FastAPI app
+async def get_dataset_id():
+    """Get the ID of the docspace dataset."""
+    datasets = await cognee.datasets.list_datasets()
+
+    for dataset in datasets:
+        if dataset.name == "docspace":
+            return dataset.id
+
+    return None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("[GRAPH SERVICE] Starting Graph Service.")
+    """Initialize Cognee resources at startup."""
+
     app.state.graph = await get_graph_engine()
+    app.state.dataset_id = await get_dataset_id()
+
+    logger.info("[GRAPH SERVICE] Cognee initialized.")
+
     yield
 
 
-# Initialize FastAPI app
 app = FastAPI(lifespan=lifespan)
 logger.info("[GRAPH SERVICE] FastAPI app initialized.")
 
@@ -42,8 +59,6 @@ def read_root():
 
 @app.get("/health")
 async def health_check():
-    """Check graph connectivity."""
-    await app.state.graph.get_graph_data()
     return {"status": "OK"}
 
 
@@ -51,7 +66,7 @@ class JobResponse(BaseModel):
     """Status and result of a graph job."""
 
     job_id: str | None = None
-    documents: dict[str, DocumentStatus]
+    documents: dict
     submitted_at: datetime | None = None
     status: JobStatus
     started_at: datetime | None = None
@@ -75,21 +90,26 @@ def submit_ingestion_job(job_data: list[DocumentInput]) -> JobResponse:
     )
 
     # Filter out documents that do not exist
-    found_documents = []
     documents = {}
     for document in job_data:
         # Check if the document exists
         if os.path.exists(document.silver_relative_path):
-            found_documents.append(document.model_dump())
-            documents[document.document_id] = DocumentStatus.PENDING.value
+            documents[document.document_id] = {
+                "status": DocumentStatus.PENDING,
+                "silver_relative_path": document.silver_relative_path,
+            }
         else:
-            documents[document.document_id] = DocumentStatus.NOT_FOUND.value
+            documents[document.document_id] = {
+                "status": DocumentStatus.NOT_FOUND,
+                "silver_relative_path": document.silver_relative_path,
+            }
             logger.warning(
-                f"[GRAPH SERVICE SUBMIT INGESTION JOB] Document not found: {document.silver_relative_path}"
+                f"[GRAPH SERVICE SUBMIT INGESTION JOB] Document {document.filename} not found: {document.silver_relative_path}"
             )
 
     # Enqueue only if there are valid documents
-    if not found_documents:
+    if not any(doc["status"] == DocumentStatus.PENDING for doc in documents.values()):
+        logger.warning("[GRAPH SERVICE SUBMIT INGESTION JOB] No valid documents found.")
         return JobResponse(
             documents=documents,
             status=JobStatus.FAILED,
@@ -98,13 +118,13 @@ def submit_ingestion_job(job_data: list[DocumentInput]) -> JobResponse:
 
     try:
         job = jobs_queue.enqueue(
-            "components.ingest.ingest_documents",
-            found_documents,
+            "components.cognee_methods.ingest_documents",
+            documents,
             meta={"documents": documents},
             job_timeout=600,
         )
         logger.info(
-            f"[GRAPH SERVICE SUBMIT INGESTION JOB] Job enqueued with ID: {job.id} for {len(found_documents)} documents"
+            f"[GRAPH SERVICE SUBMIT INGESTION JOB] Job enqueued with ID: {job.id} for {len(documents)} documents"
         )
         return JobResponse(
             job_id=job.id,
@@ -117,59 +137,11 @@ def submit_ingestion_job(job_data: list[DocumentInput]) -> JobResponse:
         logger.error(
             f"[GRAPH SERVICE SUBMIT INGESTION JOB] Failed to enqueue job: {str(e)}"
         )
-        for doc in found_documents:
-            documents[doc["document_id"]] = DocumentStatus.FAILED.value
         return JobResponse(
             job_id=None,
             documents=documents,
             status=JobStatus.FAILED,
             error=f"Failed to enqueue ingestion job: {e}",
-        )
-
-
-@app.delete("/delete")
-def submit_deletion_job(job_data: list[DocumentInput]) -> JobResponse:
-    """Enqueue a batch of documents for deletion from Cognee."""
-    logger.info(
-        f"[GRAPH SERVICE SUBMIT DELETION JOB] Submitting deletion job for {len(job_data)} documents"
-    )
-
-    documents = {doc.document_id: DocumentStatus.PENDING.value for doc in job_data}
-    if not documents:
-        return JobResponse(
-            documents=documents,
-            status=JobStatus.FAILED,
-            error="No documents provided.",
-        )
-
-    try:
-        job = jobs_queue.enqueue(
-            "components.delete.delete_documents",
-            [doc.model_dump() for doc in job_data],
-            meta={"documents": documents},
-            job_timeout=600,
-        )
-        logger.info(
-            f"[GRAPH SERVICE SUBMIT DELETION JOB] Job enqueued with ID: {job.id} for {len(documents)} documents"
-        )
-        return JobResponse(
-            job_id=job.id,
-            documents=documents,
-            submitted_at=datetime.now(),
-            status=JobStatus.QUEUED,
-        )
-
-    except Exception as e:
-        logger.error(
-            f"[GRAPH SERVICE SUBMIT DELETION JOB] Failed to enqueue job: {str(e)}"
-        )
-        for doc in job_data:
-            documents[doc.document_id] = DocumentStatus.FAILED.value
-        return JobResponse(
-            job_id=None,
-            documents=documents,
-            status=JobStatus.FAILED,
-            error=f"Failed to enqueue deletion job: {e}",
         )
 
 
@@ -225,3 +197,14 @@ def get_job_status(job_id: str) -> JobResponse:
         status=job_status,
         error=error,
     )
+
+
+@app.get("/check_document/{document_path:path}")
+async def check_document(document_path: str) -> dict:
+    """Check if a document exists in the Cognee dataset."""
+
+    # Fetch current documents from the database
+    documents = await cognee.datasets.list_data(app.state.dataset_id)
+
+    # Check if the document exists in the current dataset
+    return {"exists": any(doc.name == Path(document_path).name for doc in documents)}

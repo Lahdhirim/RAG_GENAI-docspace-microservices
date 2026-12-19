@@ -2,8 +2,8 @@ from enum import Enum
 
 
 class DocumentStatus(Enum):
-    PENDING = "pending"
-    PROCESSING = "processing"
-    PROCESSED = "processed"
-    FAILED = "failed"
-    NOT_FOUND = "not_found"
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    PROCESSED = "PROCESSED"
+    FAILED = "FAILED"
+    NOT_FOUND = "NOT_FOUND"

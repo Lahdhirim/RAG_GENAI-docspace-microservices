@@ -9,19 +9,25 @@ from utils.logger import create_logger
 logger = create_logger("graph_worker", "logs/graph_rag_worker.log")
 
 
-def ingest_documents(documents: list[dict]):
+def ingest_documents(documents: dict):
     """Ingest a batch of documents into Cognee."""
 
     job = get_current_job()
     start = perf_counter()
 
-    paths = [doc["silver_relative_path"] for doc in documents]
+    # Filter pending documents
+    pending_documents = {
+        doc_id: doc_props
+        for doc_id, doc_props in documents.items()
+        if doc_props["status"] == DocumentStatus.PENDING
+    }
+    paths = [doc["silver_relative_path"] for doc in pending_documents.values()]
     logger.info(f"[GRAPH INGESTION] Starting ingestion of {len(paths)} documents.")
 
     try:
         # Update document statuses
-        for doc in documents:
-            job.meta["documents"][doc["document_id"]] = DocumentStatus.PROCESSING.value
+        for doc_id in pending_documents:
+            job.meta["documents"][doc_id]["status"] = DocumentStatus.PROCESSING.value
         job.save_meta()
 
         # Ingest the entire batch
@@ -34,8 +40,8 @@ def ingest_documents(documents: list[dict]):
         )
 
         # Update document statuses
-        for doc in documents:
-            job.meta["documents"][doc["document_id"]] = DocumentStatus.PROCESSED.value
+        for doc_id in pending_documents:
+            job.meta["documents"][doc_id]["status"] = DocumentStatus.PROCESSED.value
         job.save_meta()
 
         logger.info(
@@ -43,11 +49,10 @@ def ingest_documents(documents: list[dict]):
             f"in {(perf_counter() - start) / 60:.1f} min."
         )
 
-        return job.meta["documents"]
-
     except Exception as e:
-        for doc in documents:
-            job.meta["documents"][doc["document_id"]] = DocumentStatus.FAILED.value
+        # Update document statuses
+        for doc_id in pending_documents:
+            job.meta["documents"][doc_id]["status"] = DocumentStatus.FAILED.value
         job.save_meta()
         logger.error(f"[GRAPH INGESTION] Ingestion failed: {e}")
         raise

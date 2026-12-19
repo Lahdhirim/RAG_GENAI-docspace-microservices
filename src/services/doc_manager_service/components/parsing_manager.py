@@ -7,7 +7,7 @@ from database.queries import (
     insert_parsing_job,
     update_document_submission_status,
     update_is_parsed_status,
-    update_job_status,
+    update_parsing_job_status,
 )
 from models.document import Document
 from utils.job_status import JobStatus
@@ -154,11 +154,11 @@ def update_jobs_status(job_updates: dict[str, dict]) -> None:
 
         for field in ("started_at", "finished_at"):
             if job_data.get(field):
-                # MySQL DATETIME columns are timezone-naive.
+
                 job_data[field] = datetime.fromisoformat(
                     job_data[field].replace("Z", "+00:00")
                 ).replace(tzinfo=None)
-        updated = update_job_status(job_id, job_data)
+        updated = update_parsing_job_status(job_id, job_data)
         if updated:
             updated_count += 1
 
