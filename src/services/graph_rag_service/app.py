@@ -215,4 +215,7 @@ async def check_document(document_path: str) -> dict:
     documents = await cognee.datasets.list_data(app.state.dataset_id)
 
     # Check if the document exists in the current dataset
-    return {"exists": any(doc.name == Path(document_path).name for doc in documents)}
+    document_uri = Path(document_path).resolve().as_uri()
+    return {
+        "exists": any(doc.original_data_location == document_uri for doc in documents)
+    }
