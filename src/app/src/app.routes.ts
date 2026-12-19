@@ -13,6 +13,11 @@ export const routes: Routes = [
       import("./features/jobs/jobs.component").then((m) => m.JobsComponent),
   },
   {
+    path: "graph-jobs",
+    loadComponent: () =>
+      import("./features/jobs/jobs.component").then((m) => m.JobsComponent),
+  },
+  {
     path: "graph",
     loadComponent: () =>
       import("./features/graph/graph.component").then((m) => m.GraphComponent),

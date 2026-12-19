@@ -17,6 +17,7 @@ module.exports = {
   },
   "/documents/*/preview": apiProxy,
   "/parsing_statuses": apiProxy,
+  "/graph_statuses": apiProxy,
   "/visualize_graph": {
     target: "http://graph_api:8002",
     changeOrigin: true,

@@ -18,7 +18,7 @@ import { DocumentRecord } from "../../core/documents/document.model";
 import { JobsService } from "../../core/jobs/jobs.service";
 import {
   JOB_STATUSES,
-  ParsingJob,
+  JobRecord,
   statusLabel,
 } from "../../core/jobs/job.model";
 @Component({
@@ -34,8 +34,10 @@ export class JobsComponent {
   readonly metadataUnavailable = signal(false);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  readonly graph = this.route.snapshot.routeConfig?.path === "graph-jobs";
+  readonly kind = this.graph ? "Graph" : "Parsing";
   private readonly refresh = new Subject<string | null>();
-  readonly jobs = signal<ParsingJob[]>([]);
+  readonly jobs = signal<JobRecord[]>([]);
   readonly loading = signal(false);
   readonly loaded = signal(false);
   readonly error = signal("");
@@ -55,14 +57,18 @@ export class JobsComponent {
     kind: "original" | "markdown";
     jobId?: string;
   } | null>(null);
-  openPreview(job: ParsingJob, kind: "original" | "markdown"): void {
+  openPreview(job: JobRecord, kind: "original" | "markdown"): void {
     const document = this.documentFor(job.document_id);
     if (document) {
       this.closeDetails();
-      this.preview.set({ document, kind, jobId: job.job_id });
+      this.preview.set({
+        document,
+        kind,
+        jobId: this.graph ? undefined : job.job_id,
+      });
     }
   }
-  readonly selected = signal<ParsingJob | null>(null);
+  readonly selected = signal<JobRecord | null>(null);
   readonly dialog = viewChild<ElementRef<HTMLDialogElement>>("details");
   readonly scoped = computed(() =>
     this.jobs().filter(
@@ -80,19 +86,14 @@ export class JobsComponent {
         : "Not parsed"
       : "Not available";
   }
-  readonly active = computed(
-    () =>
-      this.scoped().filter((j) => ["QUEUED", "RUNNING"].includes(j.status))
-        .length,
-  );
-  readonly completed = computed(
-    () => this.scoped().filter((j) => j.status === "COMPLETED").length,
-  );
-  readonly attention = computed(
-    () =>
-      this.scoped().filter((j) =>
-        ["FAILED", "NOT_FOUND", "UNKNOWN"].includes(j.status),
-      ).length,
+  private countJobs(statuses: string[]): number {
+    const rows = this.scoped().filter((job) => statuses.includes(job.status));
+    return new Set(rows.map((job) => job.job_id)).size;
+  }
+  readonly active = computed(() => this.countJobs(["QUEUED", "RUNNING"]));
+  readonly completed = computed(() => this.countJobs(["COMPLETED"]));
+  readonly attention = computed(() =>
+    this.countJobs(["FAILED", "NOT_FOUND", "UNKNOWN"]),
   );
   readonly filtered = computed(() =>
     this.jobs().filter(
@@ -122,7 +123,7 @@ export class JobsComponent {
         }),
         switchMap(() =>
           forkJoin({
-            jobs: this.api.list(),
+            jobs: this.api.list(this.graph),
             documents: this.documentApi.list().pipe(catchError(() => of(null))),
           }).pipe(
             tap(({ jobs, documents }) => {
@@ -145,7 +146,7 @@ export class JobsComponent {
                     : `Document Manager returned an error (HTTP ${error.status}).`
                   : error instanceof Error &&
                       error.message ===
-                        "The parsing statuses response format is invalid."
+                        "The job statuses response format is invalid."
                     ? error.message
                     : "The request timed out. Please try again.",
               );
@@ -191,7 +192,7 @@ export class JobsComponent {
       ? "—"
       : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value)} s`;
   }
-  openDetails(job: ParsingJob): void {
+  openDetails(job: JobRecord): void {
     this.selected.set(job);
     this.dialog()?.nativeElement.showModal();
   }

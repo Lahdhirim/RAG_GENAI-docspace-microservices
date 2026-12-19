@@ -1,7 +1,7 @@
 <section class="page-heading">
   <div>
-    <p class="eyebrow">PARSING MONITOR</p>
-    <h1>Follow every parsing job<span>.</span></h1>
+    <p class="eyebrow">{{ kind.toUpperCase() }} MONITOR</p>
+    <h1>Follow every {{ kind.toLowerCase() }} job<span>.</span></h1>
     <p class="intro">
       Track recorded submissions, processing times and errors in one place.
     </p>
@@ -13,15 +13,21 @@
 <div class="monitor-note">
   <strong>Read-only job history</strong>
   <p>
-    This view shows the job status last recorded by Document Manager. Document
-    parsing state is shown separately from job status.
+    This view shows the job status last recorded by Document Manager.
+    @if (graph) {
+      Each row shows one document in a batch. The totals count each job once.
+    } @else {
+      Document parsing state is shown separately from job status.
+    }
   </p>
 </div>
 @if (documentId()) {
   <div class="document-scope">
     <span
       >Job history for document <code>{{ documentId() }}</code></span
-    ><a class="button" routerLink="/parsing">Show all jobs</a>
+    ><a class="button" [routerLink]="graph ? '/graph-jobs' : '/parsing'"
+      >Show all jobs</a
+    >
   </div>
 }
 <section class="stats" aria-label="Job overview">
@@ -38,7 +44,7 @@
     <div>
       <p>Completed jobs</p>
       <strong>{{ loaded() ? completed() : "—" }}</strong
-      ><small>Document parsing is tracked separately</small>
+      ><small>Document status is tracked separately</small>
     </div>
   </article>
   <article>
@@ -58,7 +64,7 @@
   <div class="library-heading">
     <div>
       <h2 id="jobs-title">
-        Parsing jobs
+        {{ kind }} jobs
         <span class="count">{{ loaded() ? scoped().length : "—" }}</span>
       </h2>
       <p>
@@ -88,18 +94,18 @@
   @if (loading()) {
     <div class="state" role="status">
       <span class="loader" aria-hidden="true"></span>
-      <h3>Loading parsing jobs</h3>
+      <h3>Loading {{ kind.toLowerCase() }} jobs</h3>
       <p>Fetching job history from Document Manager…</p>
     </div>
   } @else if (error()) {
     <div class="state error" role="alert">
-      <h3>Unable to load parsing jobs</h3>
+      <h3>Unable to load {{ kind.toLowerCase() }} jobs</h3>
       <p>{{ error() }}</p>
       <button class="button" (click)="load()">Try again</button>
     </div>
   } @else if (!scoped().length) {
     <div class="state" role="status">
-      <h3>No parsing jobs recorded</h3>
+      <h3>No {{ kind.toLowerCase() }} jobs recorded</h3>
       <p>
         {{
           documentId()
@@ -118,13 +124,19 @@
     <div class="table-scroll">
       <table>
         <caption class="sr-only">
-          Recorded parsing jobs and durations
+          Recorded
+          {{
+            kind.toLowerCase()
+          }}
+          jobs and durations
         </caption>
         <thead>
           <tr>
             <th scope="col">Document / job</th>
             <th scope="col">Job status</th>
-            <th scope="col">Document parsing</th>
+            <th scope="col">
+              {{ graph ? "Document status" : "Document parsing" }}
+            </th>
             <th scope="col">Submitted</th>
             <th scope="col">Waiting</th>
             <th scope="col">Execution</th>
@@ -132,7 +144,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (job of visible(); track job.job_id) {
+          @for (job of visible(); track job.job_id + ":" + job.document_id) {
             <tr>
               <td>
                 <div class="file-cell">
@@ -153,7 +165,13 @@
                   >{{ label(job.status) }}</span
                 >
               </td>
-              <td>{{ parsedState(job.document_id) }}</td>
+              <td>
+                {{
+                  job.document_status
+                    ? label(job.document_status)
+                    : parsedState(job.document_id)
+                }}
+              </td>
               <td class="nowrap">{{ timestamp(job.submitted_at) }}</td>
               <td class="nowrap">{{ duration(job.waiting_duration) }}</td>
               <td class="nowrap">{{ duration(job.execution_duration) }}</td>
@@ -236,25 +254,30 @@
       <dd>
         {{ documentFor(job.document_id)?.relative_path || "Not available" }}
       </dd>
-      <dt>Document parsing</dt>
-      <dd>{{ parsedState(job.document_id) }}</dd>
-      <dt>Submission status</dt>
-      <dd>
-        {{
-          documentFor(job.document_id)?.submission_status
-            ? label(documentFor(job.document_id)!.submission_status!)
-            : "Not available"
-        }}
-      </dd>
-      <dt>Submission error</dt>
-      <dd>
-        {{
-          documentFor(job.document_id)?.submission_error ??
-            "No submission error reported"
-        }}
-      </dd>
-      <dt>Markdown path</dt>
-      <dd>{{ job.silver_relative_path ?? "Not available" }}</dd>
+      @if (job.document_status) {
+        <dt>Document status</dt>
+        <dd>{{ label(job.document_status) }}</dd>
+      } @else {
+        <dt>Document parsing</dt>
+        <dd>{{ parsedState(job.document_id) }}</dd>
+        <dt>Submission status</dt>
+        <dd>
+          {{
+            documentFor(job.document_id)?.submission_status
+              ? label(documentFor(job.document_id)!.submission_status!)
+              : "Not available"
+          }}
+        </dd>
+        <dt>Submission error</dt>
+        <dd>
+          {{
+            documentFor(job.document_id)?.submission_error ??
+              "No submission error reported"
+          }}
+        </dd>
+        <dt>Markdown path</dt>
+        <dd>{{ job.silver_relative_path ?? "Not available" }}</dd>
+      }
       <dt>Recorded status</dt>
       <dd>{{ label(job.status) }}</dd>
       <dt>Submitted</dt>
