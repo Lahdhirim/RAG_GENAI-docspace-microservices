@@ -90,12 +90,12 @@
       </select></label
     >
     <label
-      ><span class="sr-only">Submission status</span
+      ><span class="sr-only">Parsing submission</span
       ><select
         [ngModel]="submission()"
         (ngModelChange)="filter('submission', $event)"
       >
-        <option value="all">All submissions</option>
+        <option value="all">All parsing submissions</option>
         <option value="NOT_SUBMITTED">Not submitted</option>
         <option value="SUBMITTED">Submitted</option>
         <option value="FAILED">Failed</option>
@@ -130,20 +130,23 @@
     </div>
   } @else {
     <div class="table-scroll">
-      <table>
+      <table class="documents">
         <caption class="sr-only">
           Registered documents and metadata
         </caption>
         <thead>
           <tr>
             <th scope="col">Document name</th>
+            <th scope="col">Availability</th>
+            <th scope="col">Parsing submission</th>
+            <th scope="col">Parsing submission error</th>
+            <th scope="col">Parsing</th>
+            <th scope="col">Graph submission</th>
+            <th scope="col">Graph submission error</th>
+            <th scope="col">Ingested</th>
             <th scope="col">Type</th>
             <th scope="col">Size</th>
             <th scope="col">Last modified</th>
-            <th scope="col">Availability</th>
-            <th scope="col">Submission</th>
-            <th scope="col">Submission error</th>
-            <th scope="col">Parsing</th>
             <th scope="col">Previews</th>
             <th scope="col"><span class="sr-only">Details</span></th>
           </tr>
@@ -164,11 +167,6 @@
                 </div>
               </td>
               <td>
-                <span class="extension">{{ document.extension || "—" }}</span>
-              </td>
-              <td class="nowrap">{{ bytes(document.size_bytes) }}</td>
-              <td class="nowrap">{{ date(document.file_modified_at) }}</td>
-              <td>
                 <span class="badge" [class.present]="document.is_present"
                   ><span aria-hidden="true">●</span>
                   {{ document.is_present ? "Present" : "Absent" }}</span
@@ -176,16 +174,16 @@
               </td>
               <td>
                 <span class="badge">{{
-                  document.submission_status
-                    ? label(document.submission_status)
+                  document.parsing_submission_status
+                    ? label(document.parsing_submission_status)
                     : "Not available"
                 }}</span>
               </td>
               <td>
                 <span
-                  class="file-path"
-                  [title]="document.submission_error ?? ''"
-                  >{{ document.submission_error ?? "—" }}</span
+                  class="file-path submission-error"
+                  [title]="document.parsing_submission_error ?? ''"
+                  >{{ document.parsing_submission_error ?? "—" }}</span
                 >
               </td>
               <td>
@@ -193,6 +191,34 @@
                   document.is_parsed ? "Parsed" : "Not parsed"
                 }}</span>
               </td>
+              <td>
+                <span class="badge">{{
+                  document.graph_submission_status
+                    ? label(document.graph_submission_status)
+                    : "Not available"
+                }}</span>
+              </td>
+              <td>
+                <span
+                  class="file-path submission-error"
+                  [title]="document.graph_submission_error ?? ''"
+                  >{{ document.graph_submission_error ?? "—" }}</span
+                >
+              </td>
+              <td>
+                <span class="parse-status">{{
+                  document.is_ingested === undefined
+                    ? "—"
+                    : document.is_ingested
+                      ? "Yes"
+                      : "No"
+                }}</span>
+              </td>
+              <td>
+                <span class="extension">{{ document.extension || "—" }}</span>
+              </td>
+              <td class="nowrap">{{ bytes(document.size_bytes) }}</td>
+              <td class="nowrap">{{ date(document.file_modified_at) }}</td>
               <td>
                 <div style="display: flex; gap: 6px">
                   <button
@@ -292,16 +318,38 @@
       </dd>
       <dt>Availability</dt>
       <dd>{{ doc.is_present ? "Present" : "Absent" }}</dd>
-      <dt>Submission status</dt>
+      <dt>Parsing submission</dt>
       <dd>
         {{
-          doc.submission_status ? label(doc.submission_status) : "Not available"
+          doc.parsing_submission_status
+            ? label(doc.parsing_submission_status)
+            : "Not available"
         }}
       </dd>
-      <dt>Submission error</dt>
-      <dd>{{ doc.submission_error ?? "No submission error reported" }}</dd>
+      <dt>Parsing submission error</dt>
+      <dd>
+        {{ doc.parsing_submission_error ?? "No submission error reported" }}
+      </dd>
       <dt>Parsing</dt>
       <dd>{{ doc.is_parsed ? "Parsed" : "Not parsed" }}</dd>
+      <dt>Graph submission</dt>
+      <dd>
+        {{
+          doc.graph_submission_status
+            ? label(doc.graph_submission_status)
+            : "Not available"
+        }}
+      </dd>
+      <dt>Graph submission error</dt>
+      <dd>
+        {{ doc.graph_submission_error ?? "No submission error reported" }}
+      </dd>
+      <dt>Ingested</dt>
+      <dd>
+        {{
+          doc.is_ingested === undefined ? "—" : doc.is_ingested ? "Yes" : "No"
+        }}
+      </dd>
       <dt>File created</dt>
       <dd>{{ date(doc.file_created_at) }}</dd>
       <dt>File modified</dt>

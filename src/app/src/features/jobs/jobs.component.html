@@ -263,15 +263,15 @@
         <dt>Submission status</dt>
         <dd>
           {{
-            documentFor(job.document_id)?.submission_status
-              ? label(documentFor(job.document_id)!.submission_status!)
+            documentFor(job.document_id)?.parsing_submission_status
+              ? label(documentFor(job.document_id)!.parsing_submission_status!)
               : "Not available"
           }}
         </dd>
         <dt>Submission error</dt>
         <dd>
           {{
-            documentFor(job.document_id)?.submission_error ??
+            documentFor(job.document_id)?.parsing_submission_error ??
               "No submission error reported"
           }}
         </dd>
