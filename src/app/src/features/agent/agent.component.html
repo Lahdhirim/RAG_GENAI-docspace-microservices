@@ -37,7 +37,7 @@
             <strong>{{ session.title || "New session" }}</strong>
             <small>{{
               session.busy
-                ? "Thinking…"
+                ? session.activity || "Sending…"
                 : (session.updated | date: "MMM d, HH:mm")
             }}</small>
           </button>
@@ -64,6 +64,13 @@
   <div class="conversation">
     <div
       #transcript
+      (scroll)="
+        follow =
+          transcript.scrollHeight -
+            transcript.scrollTop -
+            transcript.clientHeight <
+          48
+      "
       class="transcript"
       role="log"
       aria-label="Conversation"
@@ -93,17 +100,54 @@
             <div class="bubble">{{ message.text }}</div>
           } @else {
             <h3><span aria-hidden="true">✧</span> Docspace</h3>
-            <div class="answer" [innerHTML]="message.html"></div>
-            @if (message.failed || !message.text) {
+            @if (message.steps?.length) {
+              <details [open]="$last && !!active()?.busy">
+                <summary>Activity · {{ message.steps?.length }}</summary>
+                @for (step of message.steps; track $index) {
+                  <div class="step">
+                    <div class="step-heading">
+                      <strong>{{ step.label }}</strong>
+                      <span [class.warning]="step.status === 'error'">
+                        {{ step.status === "error" ? "failed" : step.status }}
+                        @if (step.duration != null) {
+                          ·
+                          {{
+                            step.duration < 1000
+                              ? step.duration + " ms"
+                              : (step.duration / 1000).toFixed(1) + " s"
+                          }}
+                        }
+                      </span>
+                    </div>
+                    @if (step.query) {
+                      <pre>{{ step.query }}</pre>
+                    }
+                  </div>
+                }
+              </details>
+            }
+            @if (message.text) {
+              <div class="answer" [innerHTML]="message.text | markdown"></div>
+            }
+            @if (message.stopped) {
+              <p class="status">Reply stopped.</p>
+            } @else if (message.error) {
               <p class="warning">
-                The agent could not complete its answer. Please try again.
+                {{ message.error }}
               </p>
             }
           }
         </article>
       }
       @if (active()?.busy) {
-        <article class="thinking">Thinking…</article>
+        <article class="activity" role="status">
+          {{
+            active()?.stopping ? "Stopping…" : active()?.activity || "Sending…"
+          }}
+          @if (elapsed | async; as seconds) {
+            · {{ seconds }} s
+          }
+        </article>
       }
       @if (active()?.error) {
         <div class="notice" role="alert">
@@ -127,25 +171,38 @@
           [disabled]="chat.loading() || chat.changing()"
           (keydown)="keydown($event)"
         ></textarea>
-        <button
-          type="button"
-          class="button primary"
-          aria-label="Send message"
-          title="Send message"
-          [disabled]="
-            !draft.trim() ||
-            chat.loading() ||
-            chat.changing() ||
-            active()?.busy ||
-            active()?.loading ||
-            !!active()?.error
-          "
-          (click)="send()"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 20V4m-7 7 7-7 7 7" />
-          </svg>
-        </button>
+        @if (active()?.busy) {
+          <button
+            type="button"
+            class="button primary"
+            aria-label="Stop reply"
+            [disabled]="
+              !active()?.activity || active()?.stopping || active()?.loading
+            "
+            (click)="chat.stop(active()!.id)"
+          >
+            Stop
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="button primary"
+            aria-label="Send message"
+            title="Send message"
+            [disabled]="
+              !draft.trim() ||
+              chat.loading() ||
+              chat.changing() ||
+              active()?.loading ||
+              !!active()?.error
+            "
+            (click)="send()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20V4m-7 7 7-7 7 7" />
+            </svg>
+          </button>
+        }
       </div>
       <small>Enter to send · Shift + Enter for a new line</small>
     </div>

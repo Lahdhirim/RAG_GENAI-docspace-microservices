@@ -4,15 +4,24 @@ import {
   computed,
   ElementRef,
   inject,
+  Pipe,
   viewChild,
 } from "@angular/core";
-import { DatePipe } from "@angular/common";
+import { map, timer } from "rxjs";
+import { AsyncPipe, DatePipe } from "@angular/common";
 import { AgentService, Session } from "../../core/agent/agent.service";
 import { renderMarkdown } from "../../core/documents/markdown";
 
+@Pipe({ name: "markdown" })
+class MarkdownPipe {
+  transform(text: string) {
+    return renderMarkdown(text);
+  }
+}
+
 @Component({
   selector: "app-agent",
-  imports: [DatePipe],
+  imports: [AsyncPipe, DatePipe, MarkdownPipe],
   templateUrl: "./agent.component.html",
   styleUrl: "./agent.component.css",
 })
@@ -26,18 +35,28 @@ export class AgentComponent {
     "Which parsing jobs failed?",
     "What are the most connected entities?",
   ];
-  readonly messages = computed(() =>
-    this.active()?.messages?.map((m) => ({
-      ...m,
-      html: m.role === "assistant" ? renderMarkdown(m.text) : "",
-    })),
+  readonly messages = computed(() => this.active()?.messages);
+  readonly elapsed = timer(0, 1000).pipe(
+    map(() =>
+      Math.max(
+        0,
+        Math.floor(
+          (Date.now() - (this.active()?.startedAt ?? Date.now())) / 1000,
+        ),
+      ),
+    ),
   );
+  follow = true;
   deleting?: Session;
 
   constructor() {
+    let session: string | undefined;
     afterRenderEffect(() => {
       const panel = this.transcript()?.nativeElement;
-      if (this.messages() && panel) panel.scrollTop = panel.scrollHeight;
+      if (session !== this.active()?.id) this.follow = true;
+      session = this.active()?.id;
+      if (this.messages() && panel && this.follow)
+        panel.scrollTop = panel.scrollHeight;
     });
   }
 
@@ -59,6 +78,7 @@ export class AgentComponent {
   }
 
   send() {
+    this.follow = true;
     this.chat.send(this.draft);
     this.input()?.nativeElement.focus();
   }
