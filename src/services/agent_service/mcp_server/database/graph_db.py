@@ -29,10 +29,12 @@ except Exception as e:
 
 def query_graph(query: str) -> list[dict]:
     """Run a read-only Cypher query on the Neo4j knowledge graph."""
+    logger.info("[QUERY] Executing Cypher query: %s", query)
     with driver.session() as session:
         return session.execute_read(lambda tx: [row.data() for row in tx.run(query)])
 
 
 def get_graph_schema() -> list[dict]:
     """List the node labels, relationship types and properties of the knowledge graph."""
+    logger.info("[SCHEMA] Retrieving graph schema.")
     return query_graph("CALL db.schema.visualization()")

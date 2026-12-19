@@ -18,17 +18,22 @@ else:
 
 def query_sql(query: str) -> list[dict]:
     """Run a read-only SQL query on the Docspace MySQL database."""
+    logger.info("[QUERY] Executing SQL query: %s", query)
     connection.start_transaction(readonly=True)
     try:
         cursor = connection.cursor(dictionary=True)
         cursor.execute(query)
         return cursor.fetchall()
+    except mysql.connector.Error as e:
+        logger.error("[QUERY] Failed to execute query: %s", e)
+        raise
     finally:
         connection.rollback()
 
 
 def get_sql_schema() -> list[dict]:
     """List the tables and columns of the Docspace MySQL database."""
+    logger.info("[SCHEMA] Retrieving SQL schema.")
     return query_sql("""
         SELECT table_name, column_name, column_type
         FROM information_schema.columns
