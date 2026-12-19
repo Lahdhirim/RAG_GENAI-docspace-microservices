@@ -1,7 +1,5 @@
-import { Component, DestroyRef, inject, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { Component, effect, inject, signal } from "@angular/core";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
-import { finalize } from "rxjs";
 import { GraphService } from "../../core/graph/graph.service";
 
 // Cognee positions its toolbars for a full window. Keep them inside the frame.
@@ -33,51 +31,21 @@ const graphStyles = `<style>
   `,
 })
 export class GraphComponent {
-  private readonly api = inject(GraphService);
+  readonly graph = inject(GraphService);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly destroyRef = inject(DestroyRef);
-  private objectUrl = "";
   readonly graphUrl = signal<SafeResourceUrl | null>(null);
-  readonly loading = signal(false);
-  readonly message = signal(
-    "Select Refresh graph to load the latest connections.",
-  );
 
   constructor() {
-    this.destroyRef.onDestroy(() => URL.revokeObjectURL(this.objectUrl));
-  }
-
-  refresh() {
-    if (this.loading()) return;
-    this.loading.set(true);
-    this.message.set("Building the graph…");
-    this.api
-      .visualize()
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.loading.set(false)),
-      )
-      .subscribe({
-        next: (html) => {
-          URL.revokeObjectURL(this.objectUrl);
-          if (!html?.size) {
-            this.graphUrl.set(null);
-            this.message.set(
-              "No graph yet. Refresh after documents have been ingested.",
-            );
-            return;
-          }
-          const graph = new Blob([html, graphStyles], { type: "text/html" });
-          this.objectUrl = URL.createObjectURL(graph);
-          this.graphUrl.set(
-            this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl),
-          );
-          this.message.set(
-            "Last refreshed at " + new Date().toLocaleTimeString(),
-          );
-        },
-        error: () =>
-          this.message.set("Could not refresh the graph. Please try again."),
-      });
+    effect((onCleanup) => {
+      const html = this.graph.snapshot();
+      if (!html) {
+        this.graphUrl.set(null);
+        return;
+      }
+      const blob = new Blob([html, graphStyles], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      this.graphUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(url));
+      onCleanup(() => URL.revokeObjectURL(url));
+    });
   }
 }
