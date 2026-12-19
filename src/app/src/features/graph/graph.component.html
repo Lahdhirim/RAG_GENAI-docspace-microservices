@@ -1,0 +1,20 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">GRAPH</p>
+    <h1>Knowledge graph<span>.</span></h1>
+    <p class="intro" role="status">{{ message() }}</p>
+  </div>
+  <button class="button primary" (click)="refresh()" [disabled]="loading()">
+    <span aria-hidden="true">↻</span>
+    {{ loading() ? "Refreshing…" : "Refresh graph" }}
+  </button>
+</section>
+@if (graphUrl(); as url) {
+  <div class="library">
+    <iframe
+      title="Docspace knowledge graph"
+      sandbox="allow-scripts"
+      [src]="url"
+    ></iframe>
+  </div>
+}
