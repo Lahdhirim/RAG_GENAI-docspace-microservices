@@ -651,6 +651,11 @@ def get_documents_to_ingest() -> list[Document]:
                 FROM graph_jobs g
                 WHERE g.document_id = d.id
             )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM graph_jobs
+                WHERE job_status IN ('QUEUED', 'RUNNING')
+            )
             ORDER BY d.created_at, d.id
             LIMIT 25
         """)

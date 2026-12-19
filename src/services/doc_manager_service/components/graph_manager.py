@@ -249,10 +249,6 @@ def manage_graph_jobs():
     # 4. Update the ingestion status of documents in the database
     update_is_ingested_status(job_updates=redis_jobs_status)
 
-    # Let parsed documents accumulate while Cognee is processing the current batch.
-    if active_jobs and get_active_graph_jobs():
-        return
-
     # 5. Retrieve the next batch of documents for ingestion
     documents_to_ingest = get_documents_to_ingest()
     logger.info(
