@@ -59,11 +59,6 @@ async function handle(req, res) {
   if (!id && req.method === "POST") {
     const session = await opencode("", "POST", {
       title: prefix,
-      permission: [
-        { permission: "*", pattern: "*", action: "deny" },
-        { permission: "docspace_*", pattern: "*", action: "allow" },
-        { permission: "skill", pattern: "*", action: "allow" },
-      ],
     });
     return reply(summary(session));
   }
