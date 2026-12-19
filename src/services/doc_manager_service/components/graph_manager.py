@@ -14,7 +14,7 @@ from models.document import Document
 from utils.job_status import JobStatus
 from utils.logger import create_logger
 
-from config import GRAPH_SERVICE_URL
+from config import GRAPH_INGESTION_BATCH_SIZE, GRAPH_SERVICE_URL
 
 logger = create_logger("graph_jobs", "logs/graph_jobs.log")
 
@@ -250,7 +250,7 @@ def manage_graph_jobs():
     update_is_ingested_status(job_updates=redis_jobs_status)
 
     # 5. Retrieve the next batch of documents for ingestion
-    documents_to_ingest = get_documents_to_ingest()
+    documents_to_ingest = get_documents_to_ingest(batch_size=GRAPH_INGESTION_BATCH_SIZE)
     logger.info(
         "[GRAPH JOBS] Retrieved %d documents to ingest.", len(documents_to_ingest)
     )

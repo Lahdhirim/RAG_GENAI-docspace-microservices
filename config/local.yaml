@@ -2,6 +2,7 @@ document_manager:
   data_dir: /app/data
   parser_service_url: http://parsing_api:8001
   graph_service_url: http://graph_api:8002
+  graph_ingestion_batch_size: 25
   mysql:
     host: db
     port: 3306

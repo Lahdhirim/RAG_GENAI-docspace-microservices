@@ -627,38 +627,64 @@ def update_ingestion_status(document_id: str) -> bool:
         raise
 
 
-def get_documents_to_ingest() -> list[Document]:
-    """Return up to 25 eligible documents, oldest first."""
+def get_documents_to_ingest(batch_size: int = 25) -> list[Document]:
+    """Return up to batch_size documents when a batch is ready or parsing is finished."""
     try:
-        cursor.execute("""
-            SELECT d.*, p.silver_relative_path
-            FROM documents d
-            INNER JOIN parsing_jobs p ON p.job_id = (
-                SELECT j.job_id
-                FROM parsing_jobs j
-                WHERE j.document_id = d.id
-                  AND j.status = 'COMPLETED'
-                  AND j.silver_relative_path IS NOT NULL
-                ORDER BY j.submitted_at DESC, j.job_id DESC
-                LIMIT 1
+        cursor.execute(
+            """
+            WITH eligible_documents AS (
+                SELECT d.*, p.silver_relative_path
+                FROM documents d
+                INNER JOIN parsing_jobs p ON p.document_id = d.id
+                WHERE d.is_ingested = FALSE
+                AND d.graph_submission_status = 'NOT_SUBMITTED'
+                AND d.is_present = TRUE
+                AND d.is_parsed = TRUE
+                AND p.status = 'COMPLETED'
+                AND p.silver_relative_path IS NOT NULL
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM graph_jobs g
+                    WHERE g.document_id = d.id
+                )
+                ORDER BY d.created_at, d.id
+                LIMIT %s
             )
-            WHERE d.is_ingested = FALSE
-            AND d.graph_submission_status = 'NOT_SUBMITTED'
-            AND d.is_present = TRUE
-            AND d.is_parsed = TRUE
-            AND NOT EXISTS (
-                SELECT 1
-                FROM graph_jobs g
-                WHERE g.document_id = d.id
-            )
-            AND NOT EXISTS (
+            SELECT *
+            FROM eligible_documents
+            WHERE NOT EXISTS (
                 SELECT 1
                 FROM graph_jobs
                 WHERE job_status IN ('QUEUED', 'RUNNING')
             )
-            ORDER BY d.created_at, d.id
-            LIMIT 25
-        """)
+            AND (
+                (SELECT COUNT(*) FROM eligible_documents) = %s
+                OR (
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM parsing_jobs
+                        WHERE status IN ('QUEUED', 'RUNNING')
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM documents d
+                        WHERE d.is_parsed = FALSE
+                        AND d.parsing_submission_status = 'NOT_SUBMITTED'
+                        AND d.is_present = TRUE
+                        AND d.content_hash IS NOT NULL
+                        AND d.size_bytes > 0
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM parsing_jobs p
+                            WHERE p.document_id = d.id
+                        )
+                    )
+                )
+            )
+            ORDER BY created_at, id
+        """,
+            (batch_size, batch_size),
+        )
 
         rows = cursor.fetchall()
         documents = []
