@@ -468,9 +468,6 @@ def update_graph_job_status(job_id: str, job_data: dict) -> bool:
             connection.commit()
             return updated
 
-        if not documents:
-            return False
-
         cursor.executemany(
             """
             UPDATE graph_jobs
