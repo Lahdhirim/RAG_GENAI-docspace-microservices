@@ -6,6 +6,7 @@ from pathlib import Path
 import cognee
 import redis
 from cognee.infrastructure.databases.graph import get_graph_engine
+from cognee.modules.engine.operations.setup import setup
 from fastapi import FastAPI
 from models.document_status import DocumentStatus
 from pydantic import BaseModel
@@ -34,6 +35,7 @@ async def get_dataset_id():
 async def lifespan(app: FastAPI):
     """Initialize Cognee resources at startup."""
 
+    await setup()
     app.state.graph = await get_graph_engine()
     app.state.dataset_id = await get_dataset_id()
 
