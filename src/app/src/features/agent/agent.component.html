@@ -1,0 +1,171 @@
+<header class="page-heading">
+  <h1>AI agent<span>.</span></h1>
+  <button
+    type="button"
+    class="button primary"
+    (click)="newSession()"
+    [disabled]="chat.loading() || chat.changing()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 12h16M12 4v16" />
+    </svg>
+    New session
+  </button>
+</header>
+@if (chat.error()) {
+  <div class="notice" role="alert">
+    {{ chat.error() }}
+    <button class="button" (click)="chat.load()">Reload sessions</button>
+  </div>
+}
+<section class="chat">
+  <aside class="sessions" aria-label="Chat sessions">
+    <h2 class="eyebrow">
+      Sessions <span>{{ chat.sessions().length }}</span>
+    </h2>
+    <div class="list">
+      @for (session of chat.sessions(); track session.id) {
+        <div class="row" [class.selected]="session.id === active()?.id">
+          <button
+            type="button"
+            class="open"
+            [disabled]="chat.changing()"
+            (click)="chat.select(session)"
+            [attr.aria-current]="session.id === active()?.id ? 'true' : null"
+            [title]="session.title || 'New session'"
+          >
+            <strong>{{ session.title || "New session" }}</strong>
+            <small>{{
+              session.busy
+                ? "Thinking…"
+                : (session.updated | date: "MMM d, HH:mm")
+            }}</small>
+          </button>
+          <button
+            type="button"
+            class="trash"
+            title="Delete session"
+            [attr.aria-label]="
+              'Delete session: ' + (session.title || 'New session')
+            "
+            [disabled]="session.busy || chat.changing()"
+            (click)="deleting = session; confirmDelete.showModal()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+            </svg>
+          </button>
+        </div>
+      } @empty {
+        <p>{{ chat.loading() ? "Loading…" : "No sessions yet" }}</p>
+      }
+    </div>
+  </aside>
+  <div class="conversation">
+    <div
+      #transcript
+      class="transcript"
+      role="log"
+      aria-label="Conversation"
+      aria-live="polite"
+    >
+      @if (chat.loading() || (active()?.loading && !messages())) {
+        <p class="status">Loading conversation…</p>
+      } @else if (!messages()?.length && !active()?.error) {
+        <div class="welcome">
+          <div class="spark" aria-hidden="true">✧</div>
+          <h2>What would you like to explore?</h2>
+          <p>Ask about your documents, processing jobs or knowledge graph.</p>
+          @for (question of suggestions; track question) {
+            <button type="button" (click)="suggest(question)">
+              {{ question }}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </button>
+          }
+        </div>
+      }
+      @for (message of messages(); track $index) {
+        <article [class.user]="message.role === 'user'">
+          @if (message.role === "user") {
+            <span class="sr-only">You</span>
+            <div class="bubble">{{ message.text }}</div>
+          } @else {
+            <h3><span aria-hidden="true">✧</span> Docspace</h3>
+            <div class="answer" [innerHTML]="message.html"></div>
+            @if (message.failed || !message.text) {
+              <p class="warning">
+                The agent could not complete its answer. Please try again.
+              </p>
+            }
+          }
+        </article>
+      }
+      @if (active()?.busy) {
+        <article class="thinking">Thinking…</article>
+      }
+      @if (active()?.error) {
+        <div class="notice" role="alert">
+          {{ active()?.error }}
+          <button class="button" (click)="chat.history(active()!.id)">
+            Reload conversation
+          </button>
+        </div>
+      }
+    </div>
+    <div class="composer">
+      <div class="field">
+        <textarea
+          #input
+          rows="2"
+          maxlength="16000"
+          aria-label="Message Docspace"
+          placeholder="Ask Docspace…"
+          [value]="draft"
+          (input)="draft = input.value"
+          [disabled]="chat.loading() || chat.changing()"
+          (keydown)="keydown($event)"
+        ></textarea>
+        <button
+          type="button"
+          class="button primary"
+          aria-label="Send message"
+          title="Send message"
+          [disabled]="
+            !draft.trim() ||
+            chat.loading() ||
+            chat.changing() ||
+            active()?.busy ||
+            active()?.loading ||
+            !!active()?.error
+          "
+          (click)="send()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20V4m-7 7 7-7 7 7" />
+          </svg>
+        </button>
+      </div>
+      <small>Enter to send · Shift + Enter for a new line</small>
+    </div>
+  </div>
+</section>
+<dialog #confirmDelete aria-labelledby="delete-title">
+  <h2 id="delete-title">Delete session?</h2>
+  <p>
+    “{{ deleting?.title || "New session" }}” and all its messages will be
+    permanently deleted.
+  </p>
+  <footer>
+    <button class="button" autofocus (click)="confirmDelete.close()">
+      Cancel
+    </button>
+    <button
+      class="button danger"
+      (click)="confirmDelete.close(); chat.remove(deleting!.id)"
+    >
+      Delete session
+    </button>
+  </footer>
+</dialog>

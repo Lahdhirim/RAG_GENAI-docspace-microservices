@@ -370,12 +370,15 @@ dialog footer {
     display: flex;
     overflow: auto;
     margin-top: 18px;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 2px;
   }
-  nav a,
-  nav button {
+  nav a {
+    flex-direction: column;
+    gap: 4px;
     white-space: nowrap;
-    padding: 9px;
+    padding: 7px 5px;
+    font-size: 11px;
   }
   nav button small {
     display: none;
