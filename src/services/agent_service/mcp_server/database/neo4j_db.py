@@ -29,13 +29,13 @@ except Exception as e:
 
 def query_graph(query: str) -> list[dict]:
     """
-    Run a read-only Cypher query on the Neo4j knowledge graph.
+    Analyze entities and their relationships in Neo4j with read-only Cypher.
 
-    Use this tool to explore entities, properties, relationships,
-    and structured knowledge extracted from documents.
+    Directed paths and aggregations can reveal shared suppliers, indirect
+    exposure or differences between groups in the ingested documents.
 
     Args:
-        query (str): A valid read-only Cypher query.
+        query (str): A complete Cypher query with no unbound parameters.
 
     Returns:
         list[dict]: Query results, with one dictionary per record.
@@ -47,10 +47,10 @@ def query_graph(query: str) -> list[dict]:
 
 def get_graph_schema() -> list[dict]:
     """
-    Retrieve the structural schema of the Neo4j knowledge graph.
+    Describe Neo4j node labels and the relationship types connecting them.
 
-    Use this tool to discover node labels and relationship types
-    before constructing Cypher queries.
+    The schema describes possible patterns for Cypher queries. It contains
+    no evidence about individual entities or their business relationships.
 
     Args:
         None.
