@@ -16,8 +16,8 @@ def query_sql(query: str) -> list[dict]:
     """
     Run a read-only SQL query on the Docspace MySQL database.
 
-    File metadata and job records show which reports are present, parsed
-    or ingested. Processing dates may differ from the dates in a report.
+    File metadata and job records show which documents are present, parsed
+    or ingested. Processing dates may differ from the dates in a document.
 
     Args:
         query (str): A valid read-only MySQL query.

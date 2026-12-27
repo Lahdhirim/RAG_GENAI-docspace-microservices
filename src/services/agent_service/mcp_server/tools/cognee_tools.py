@@ -10,7 +10,7 @@ def query_cognee(query: str) -> dict:
     """
     Ask a natural-language question about the Docspace collection.
 
-    Cognee interprets the question against knowledge extracted from reports.
+    Cognee interprets the question against knowledge extracted from documents.
     Results can identify facts or entities worth checking in source passages.
 
     Args:
@@ -58,7 +58,7 @@ def search_cognee(text: str, top_k: int = 10) -> dict:
 
     Returns:
         dict: A dictionary containing:
-            - results: Matching text chunks, possibly from several reports.
+            - results: Matching text chunks, possibly from several documents.
             - error: "No error." on success, otherwise a diagnostic message.
     """
     logger.info(

@@ -1,14 +1,12 @@
 ---
 name: web-research
-description: Check current public facts, fill gaps in a report and cite the sources behind an update or a disputed claim.
+description: Fill gaps in the documents with public information, verify a claim or check for updates with citations.
 ---
 
-## What can public information settle?
+## What still needs verification?
 
-For “Did the proposed rule in our report take effect?”, the missing fact is the rule's legal status on the date in question. Search by public title, jurisdiction and issuing authority. Keep internal filenames, unpublished figures and private relationships out of the query.
+Identify the missing fact that would affect the answer. Search with public terms that capture the subject and relevant dates. Keep private details and internal filenames out of the query.
 
-Prefer the original notice or register. Check the page itself for amendments and distinguish publication, adoption and effective dates. Search snippets can omit exceptions. When accounts conflict, compare dates and scope before deciding which applies.
+Prefer the original source. Read the relevant passage in context and check when it was published or updated. Search snippets may omit important qualifications. If sources disagree, compare their definitions, dates and scope.
 
-Connect each finding to its source. Give the publisher, page title, relevant date and visible URL. For a live figure, include the observation time and units. Cite only material you actually checked.
-
-Make clear what the internal report said and what the external source adds. If the public record cannot confirm a private decision, leave that question open.
+Explain what the documents establish and what the external source adds. Cite the publisher, page title, date when available and full visible URL beside the claim. If you could not verify a point, say what remains uncertain.

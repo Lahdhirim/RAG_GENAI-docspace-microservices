@@ -31,8 +31,8 @@ def query_graph(query: str) -> list[dict]:
     """
     Analyze entities and their relationships in Neo4j with read-only Cypher.
 
-    Directed paths and aggregations can reveal shared suppliers, indirect
-    exposure or differences between groups in the ingested documents.
+    Directed paths show how entities are connected. Aggregations help
+    compare groups or count distinct relationships across documents.
 
     Args:
         query (str): A complete Cypher query with no unbound parameters.
@@ -50,7 +50,7 @@ def get_graph_schema() -> list[dict]:
     Describe Neo4j node labels and the relationship types connecting them.
 
     The schema describes possible patterns for Cypher queries. It contains
-    no evidence about individual entities or their business relationships.
+    no evidence about individual entities or their relationships.
 
     Args:
         None.
