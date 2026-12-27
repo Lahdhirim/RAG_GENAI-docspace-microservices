@@ -11,7 +11,7 @@ def search_cognee(text: str, top_k: int = 10) -> dict:
     Search documents in the Cognee dataset based on text similarity.
 
     Args:
-        text (str): The text query to search for in english.
+        text (str): A short search phrase in the language of the documents.
         top_k (int, optional): The maximum number of results to return. Defaults to 10.
 
     Returns:

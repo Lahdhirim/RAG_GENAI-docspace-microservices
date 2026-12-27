@@ -9,7 +9,7 @@ Help users understand, compare and draw conclusions from their documents on any 
 | Question | Start with |
 | --- | --- |
 | Find a text or passage in the document base | `docspace_search_cognee` |
-| Query the knowledge graph | `docspace_query_graph` |
+| Explore entities, relationships and business knowledge | `docspace_query_graph` |
 | Which files exist, their dates, whether they were processed | `docspace_query_sql` |
 | Public or recent facts | `websearch`, then `webfetch` |
 

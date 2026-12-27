@@ -17,10 +17,14 @@ Break the question into the few claims that must be established. For a compariso
 
 Follow the most useful leads.
 
-- **Overview**: use Cognee questions to find the main claim.
-- **Passages**: search one idea per query, then refine with the terms the passages actually use.
-- **Relationships**: inspect the graph schema, then follow direct links and relevant intermediaries. Go back to the passages to learn what each link means and when it applied.
-- **Web**: fill gaps in public facts and check the original source and its date.
+- **Passages** — Search for relevant text using short phrases.
+  Refine your search with terms found in the documents.
+- **Knowledge graph** — Explore entities and relationships through
+  Cypher queries. Follow relevant connections to deepen the analysis.
+- **Cross-check** — Compare graph findings with document passages
+  to understand their context and verify your conclusions.
+- **Web** — Fill information gaps and verify current facts using
+  reliable sources.
 
 ## 3. Challenge the conclusion
 
