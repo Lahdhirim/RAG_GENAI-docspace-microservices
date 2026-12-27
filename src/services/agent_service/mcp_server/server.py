@@ -1,6 +1,7 @@
-from database.graph_db import get_graph_schema, query_cognee, query_graph, search_cognee
+from database.neo4j_db import get_graph_schema, query_graph
 from database.sql_db import get_sql_schema, query_sql
 from fastmcp import FastMCP
+from tools.cognee_tools import query_cognee, search_cognee
 
 mcp = FastMCP("docspace")
 
