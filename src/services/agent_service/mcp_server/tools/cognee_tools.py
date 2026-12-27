@@ -6,45 +6,6 @@ from config import GRAPH_SERVICE_URL
 logger = create_logger("cognee_tools", "logs/cognee_tools.log")
 
 
-def query_cognee(query: str) -> dict:
-    """
-    Search the knowledge extracted from documents through the Cognee API.
-
-    Use this tool to retrieve relevant knowledge for natural language
-    questions without manually constructing Cypher queries.
-
-    Args:
-        query (str): A natural language question about the knowledge extracted from documents in english.
-
-    Returns:
-        dict: A dictionary containing:
-            - results: Knowledge retrieved by the Cognee API.
-            - error: API message or error description.
-    """
-
-    logger.info("[QUERY COGNEE] Executing query: %s", query)
-    try:
-        response = requests.get(
-            f"{GRAPH_SERVICE_URL}/query",
-            params={"query": query},
-            timeout=45,
-        )
-        response.raise_for_status()
-        results, message = response.json().get("results", []), response.json().get(
-            "error", "No message returned from Cognee API."
-        )
-        if not results:
-            logger.warning("[QUERY COGNEE] No results found for query: %s", query)
-            return {"results": [], "error": "No results found for query."}
-
-        logger.info("[QUERY COGNEE] Found results for query: %s", query)
-        return {"results": results, "error": message}
-
-    except Exception as e:
-        logger.error("[QUERY COGNEE] Failed to query Cognee: %s", e)
-        return {"results": [], "error": str(e)}
-
-
 def search_cognee(text: str, top_k: int = 10) -> dict:
     """
     Search documents in the Cognee dataset based on text similarity.
