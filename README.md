@@ -1,11 +1,7 @@
 # Docspace: Document Management Platform (Under Construction 🚧)
-Docspace is a document management platform built with Python and Angular. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee, enabling document previews and GraphRAG question answering.
+Docspace is a document management platform built with Python and Angular. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee. OpenCode handles AI-driven question answering based on the ingested content.
 
 The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface.
-
-<div style="text-align: center;">
-    <img src="assets/web_app.png" alt="Frontend Application" width="950", height="550"/>
-</div>
 
 ## How it works
 
