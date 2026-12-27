@@ -8,18 +8,18 @@ logger = create_logger("cognee_tools", "logs/cognee_tools.log")
 
 def query_cognee(query: str) -> dict:
     """
-    Ask a natural-language question about the Docspace collection.
+    Search the knowledge extracted from documents through the Cognee API.
 
-    Cognee interprets the question against knowledge extracted from documents.
-    Results can identify facts or entities worth checking in source passages.
+    Use this tool to retrieve relevant knowledge for natural language
+    questions without manually constructing Cypher queries.
 
     Args:
-        query (str): A question in English, including relevant names and dates.
+        query (str): A natural language question about the knowledge extracted from documents in english.
 
     Returns:
         dict: A dictionary containing:
-            - results: Matches for the question, which may omit the original wording.
-            - error: "No error." on success, otherwise a diagnostic message.
+            - results: Knowledge retrieved by the Cognee API.
+            - error: API message or error description.
     """
 
     logger.info("[QUERY COGNEE] Executing query: %s", query)
@@ -47,19 +47,16 @@ def query_cognee(query: str) -> dict:
 
 def search_cognee(text: str, top_k: int = 10) -> dict:
     """
-    Find document passages similar in meaning to a phrase or topic.
-
-    Matches can provide the wording, figures and caveats behind a claim.
-    Several passages may come from the same document.
+    Search documents in the Cognee dataset based on text similarity.
 
     Args:
-        text (str): An English search phrase with distinctive terms or names.
-        top_k (int, optional): Maximum number of passages. Defaults to 10.
+        text (str): The text query to search for in english.
+        top_k (int, optional): The maximum number of results to return. Defaults to 10.
 
     Returns:
         dict: A dictionary containing:
-            - results: Matching text chunks, possibly from several documents.
-            - error: "No error." on success, otherwise a diagnostic message.
+            - results: Search results from the Cognee API.
+            - error: API message or error description.
     """
     logger.info(
         "[SEARCH COGNEE] Executing search with text: %s and top_k: %d", text, top_k

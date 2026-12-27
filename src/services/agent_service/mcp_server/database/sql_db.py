@@ -16,8 +16,8 @@ def query_sql(query: str) -> list[dict]:
     """
     Run a read-only SQL query on the Docspace MySQL database.
 
-    File metadata and job records show which documents are present, parsed
-    or ingested. Processing dates may differ from the dates in a document.
+    Use this tool to retrieve document metadata, file availability,
+    parsing statuses, ingestion statuses, job history, and statistics.
 
     Args:
         query (str): A valid read-only MySQL query.
@@ -42,7 +42,10 @@ def query_sql(query: str) -> list[dict]:
 
 def get_sql_schema() -> list[dict]:
     """
-    List MySQL tables, column names and types for files and processing jobs.
+    Retrieve the schema of the Docspace MySQL database.
+
+    Use this tool to discover available tables, column names,
+    and column types before constructing SQL queries.
 
     Args:
         None.
