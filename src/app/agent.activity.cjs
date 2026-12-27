@@ -8,6 +8,7 @@ const tools = {
   websearch: "Web search",
   webfetch: "Web page",
   skill: "Skill",
+  question: "Question",
 };
 
 function step({ tool, state }) {
@@ -22,6 +23,11 @@ function step({ tool, state }) {
       ? input.query.slice(0, 4000)
       : undefined;
   const duration = time?.end ? time.end - time.start : undefined;
+  if (tool === "question") {
+    if (status === "running") return { label, status: "waiting for answer" };
+    if (state.error?.includes("The user dismissed this question"))
+      return { label, status: "dismissed", duration };
+  }
   return { label, status, duration, query };
 }
 
@@ -73,7 +79,7 @@ async function* events(body) {
 }
 
 // /event is project-wide. Only send the visible parts of this session's reply.
-async function stream(res, target, id, opencode) {
+async function stream(res, target, id, opencode, pendingQuestions) {
   const controller = new AbortController();
   res.on("close", () => controller.abort());
   try {
@@ -104,6 +110,11 @@ async function stream(res, target, id, opencode) {
     const start = history.findLastIndex((m) => m.info.role === "user");
     const user = history[start]?.info;
     const turn = new Map(history.slice(start + 1).map((m) => [m.info.id, m]));
+    // A question can predate the SSE connection. Ignore abandoned requests from older turns.
+    const pending = new Map();
+    for (const q of await pendingQuestions(id)) {
+      if (!q.tool || turn.has(q.tool.messageID)) pending.set(q.id, q.questions);
+    }
     let waiting;
     const publish = () => {
       const [answer] = conversation(turn.values());
@@ -118,9 +129,11 @@ async function stream(res, target, id, opencode) {
             : answer?.text
               ? "Writing reply…"
               : "Waiting for response…";
+      const [requestID, questions] = pending.entries().next().value || [];
       send({
         answer,
-        activity: waiting || activity,
+        question: requestID ? { id: requestID, questions } : undefined,
+        activity: requestID ? "Waiting for your answer" : waiting || activity,
         startedAt: user?.time?.created,
       });
     };
@@ -151,6 +164,13 @@ async function stream(res, target, id, opencode) {
           if (Date.now() - lastText < 75 && !part.time?.end) continue;
           lastText = Date.now();
         }
+      } else if (sessionID === id && type === "question.asked") {
+        pending.set(properties.id, properties.questions);
+      } else if (
+        sessionID === id &&
+        (type === "question.replied" || type === "question.rejected")
+      ) {
+        pending.delete(properties.requestID);
       } else if (sessionID === id && type === "permission.asked") {
         waiting = "Waiting for permission…";
       } else if (sessionID === id && type === "permission.replied") {
