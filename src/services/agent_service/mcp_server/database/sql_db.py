@@ -13,7 +13,18 @@ logger.info("[CONNECTION] MySQL pool ready with %s connections.", pool.pool_size
 
 
 def query_sql(query: str) -> list[dict]:
-    """Run a read-only SQL query on the Docspace MySQL database."""
+    """
+    Run a read-only SQL query on the Docspace MySQL database.
+
+    Use this tool to retrieve document metadata, file availability,
+    parsing statuses, ingestion statuses, job history, and statistics.
+
+    Args:
+        query (str): A valid read-only MySQL query.
+
+    Returns:
+        list[dict]: Query results, with one dictionary per row.
+    """
     logger.info("[QUERY] Executing SQL query: %s", query)
     try:
         with pool.get_connection() as connection:
@@ -30,7 +41,21 @@ def query_sql(query: str) -> list[dict]:
 
 
 def get_sql_schema() -> list[dict]:
-    """List the tables and columns of the Docspace MySQL database."""
+    """
+    Retrieve the schema of the Docspace MySQL database.
+
+    Use this tool to discover available tables, column names,
+    and column types before constructing SQL queries.
+
+    Args:
+        None.
+
+    Returns:
+        list[dict]: One dictionary per database column containing:
+            - table_name (str): Name of the table.
+            - column_name (str): Name of the column.
+            - column_type (str): MySQL data type of the column.
+    """
     logger.info("[SCHEMA] Retrieving SQL schema.")
     return query_sql("""
         SELECT table_name, column_name, column_type

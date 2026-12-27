@@ -246,3 +246,55 @@ async def check_document(document_path: str) -> dict:
     return {
         "exists": any(doc.original_data_location == document_uri for doc in documents)
     }
+
+
+CYPHER_RULES = (
+    "Cypher rules: never use query parameters ($name, $substring, ...). "
+    "Inline every literal value directly in the query."
+)
+
+
+@app.get("/query")
+async def query_cognee(query: str) -> dict:
+    """Query the Cognee dataset."""
+
+    results = await cognee.recall(
+        query_text=(f"{query}\n{CYPHER_RULES}"),
+        query_type=cognee.SearchType.NATURAL_LANGUAGE,
+        datasets=["docspace"],
+    )
+
+    if not results:
+        logger.warning("[QUERY COGNEE] No results found for query: %s", query)
+        return {"results": [], "error": "No results found for query."}
+
+    logger.info("[QUERY COGNEE] Found %d results for query: %s", len(results), query)
+    return {"results": results, "error": "No error."}
+
+
+@app.get("/search")
+async def search_documents(text: str, top_k: int = 10) -> dict:
+    """Search documents in the Cognee dataset based on text similarity."""
+
+    results = await cognee.search(
+        query_text=text,
+        top_k=top_k,
+        query_type=cognee.SearchType.CHUNKS,
+        datasets=["docspace"],
+    )
+
+    if not results:
+        logger.warning(
+            "[SEARCH DOCUMENTS] No results found for query: %s with top_k: %d",
+            text,
+            top_k,
+        )
+        return {"results": [], "error": "No results found for query."}
+
+    logger.info(
+        "[SEARCH DOCUMENTS] Found %d results for query: %s with top_k: %d",
+        len(results),
+        text,
+        top_k,
+    )
+    return {"results": results, "error": "No error."}

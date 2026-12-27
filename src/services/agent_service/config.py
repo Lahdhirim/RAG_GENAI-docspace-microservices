@@ -10,5 +10,6 @@ def initialize_config() -> dict:
 
 
 settings = initialize_config()
+GRAPH_SERVICE_URL = settings.get("graph_service_url")
 MYSQL_CONFIG = settings.get("mysql")
 NEO4J_CONFIG = settings.get("Neo4j")
