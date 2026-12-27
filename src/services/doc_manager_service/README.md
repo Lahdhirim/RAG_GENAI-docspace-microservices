@@ -27,7 +27,11 @@ The worker selects the oldest eligible documents first. By default, it sends up 
 
 A full batch can start while parsing continues. A smaller batch waits until no parsing jobs are queued or running and no eligible files are waiting for parsing.
 
-Change `document_manager.graph_ingestion_batch_size` in [config/local.yaml](../../../config/local.yaml) to adjust the batch size.
+Change `document_manager.graph_ingestion_batch_size` in [config/local.yaml](../../../config/local.yaml) to adjust the batch size. The file is copied into the image, so rebuild afterwards.
+
+```sh
+docker compose up -d --build doc-manager-api doc_manager_worker
+```
 
 ## Local API
 
@@ -43,3 +47,9 @@ Try the endpoints in [Swagger UI](http://localhost:8000/docs).
 | `/documents/{document_id}/preview?kind=markdown` | Markdown from the latest completed job |
 
 Add `&job_id=...` to the Markdown URL to preview a specific parsing result. The preview limit is 50 MiB per file.
+
+## Known limitations
+
+- Failed submissions and failed jobs are not retried automatically.
+- Removing or changing a file does not delete its earlier content from the knowledge graph.
+- The API has no authentication.

@@ -21,7 +21,7 @@ From the repository root, run
 docker compose up -d --build graph_api graph_worker
 ```
 
-This also starts Redis and Neo4j. Start the [full stack](../../../README.md#run-locally) to process new files automatically.
+This also starts Redis and Neo4j. Start the [full stack](../../../README.md#running-the-project-locally-with-docker-compose) to process new files automatically.
 
 Open the [API docs](http://localhost:8002/docs) or [Neo4j Browser](http://localhost:7474).
 
@@ -41,3 +41,10 @@ curl -G http://localhost:8002/search --data-urlencode "text=payment terms" -d "t
 | `GET /job_status/{job_id}` | Reads batch status, document statuses and timings from Redis. |
 | `GET /check_document/{document_path}` | Checks whether the parsed file is in the dataset. |
 | `GET /health` | Checks that the API is responding. |
+
+## Known limitations
+
+- A job times out after 10 minutes.
+- If ingestion fails, every queued document in the batch is marked as failed.
+- There is no endpoint to delete a document from the graph.
+- The API has no authentication.

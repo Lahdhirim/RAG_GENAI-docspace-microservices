@@ -23,7 +23,7 @@ docker compose up -d --build parsing_api parsing_worker
 
 ## Try a job
 
-In the [full stack](../../../README.md#run-locally), adding a file to `data/bronze/` is enough. For a standalone test, put a PDF at `data/bronze/reports/example.pdf` and open [Swagger UI](http://localhost:8001/docs).
+In the [full stack](../../../README.md#running-the-project-locally-with-docker-compose), adding a file to `data/bronze/` is enough. For a standalone test, put a PDF at `data/bronze/reports/example.pdf` and open [Swagger UI](http://localhost:8001/docs).
 
 Send this body to `POST /submit`. The path is relative to `data/bronze/`.
 
@@ -43,3 +43,9 @@ A successful submission returns `QUEUED` and a `job_id`. Use `GET /job_status/{j
 - `NOT_FOUND` means Redis no longer has the job or the ID is unknown.
 
 A direct API submission bypasses the Document Manager, so it won't create a job record in MySQL.
+
+## Known limitations
+
+- A job times out after 10 minutes.
+- Workers need to reach OpenRouter, both at startup and during conversion.
+- The API has no authentication.

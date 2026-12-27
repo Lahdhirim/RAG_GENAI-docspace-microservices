@@ -1,6 +1,6 @@
 # Docspace web app
 
-Open [Docspace](http://localhost:4200) after starting the [local stack](../../README.md#run-locally). To add a PDF, drop it into `data/bronze/` or one of its subfolders. The app reads files from there.
+Open [Docspace](http://localhost:4200) after starting the [local stack](../../README.md#running-the-project-locally-with-docker-compose). To add a PDF, drop it into `data/bronze/` or one of its subfolders. The app reads files from there.
 
 | Page | What you can do |
 | --- | --- |
@@ -13,6 +13,11 @@ Open [Docspace](http://localhost:4200) after starting the [local stack](../../RE
 **Refresh graph** builds a snapshot on demand. You can leave the page and come back to it. Refresh again after ingesting files or reloading the browser tab. **Download graph** saves the current snapshot as `docspace-graph.html`.
 
 OpenCode stores the conversations. A cookie links them to your browser profile. Clearing it hides those sessions from the app.
+
+## Known limitations
+
+- There is no upload button or sign-in.
+- Document and job lists don't refresh automatically.
 
 ## Where requests go
 
