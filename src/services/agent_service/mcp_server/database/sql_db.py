@@ -6,9 +6,9 @@ from config import MYSQL_CONFIG
 
 logger = create_logger("SQL_database", "logs/sql_database.log")
 
-# Concurrent MCP calls must not share a transaction.
+# Initialize MySQL connection pool for concurrent access
 logger.info("[CONNECTION] Connecting to database host: %s", MYSQL_CONFIG["host"])
-pool = MySQLConnectionPool(pool_name="docspace", pool_size=10, **MYSQL_CONFIG)
+pool = MySQLConnectionPool(pool_name="docspace", **MYSQL_CONFIG)
 logger.info("[CONNECTION] MySQL pool ready with %s connections.", pool.pool_size)
 
 
