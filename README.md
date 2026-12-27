@@ -1,119 +1,101 @@
-# Docspace
+# Docspace: Document Management Platform (Under Construction 🚧)
+Docspace is a document management platform built with Python and Angular. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee, enabling document previews and GraphRAG question answering.
 
-Add PDFs to a folder, read the extracted Markdown and ask questions about your files. Docspace shows the processing history for each document and lets you explore connections between people, organizations and other subjects in an interactive graph.
+The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface.
 
-Use [Docker Compose](#run-locally) for the full application. The [Azure Kubernetes Service setup](#azure-kubernetes-service) covers the web app, Document Manager and parser.
-
-<img src="assets/web_app.png" alt="Docspace document list and preview" width="950" />
-
-## Run locally
-
-You'll need Git, Docker with the Compose plugin and an OpenRouter API key.
-
-```sh
-git clone --branch dev https://github.com/Lahdhirim/RAG_GENAI-docspace-microservices.git docspace
-cd docspace
-```
-
-Copy [`.env.example`](.env.example) to `.env` in the repository root. Replace the placeholders below. The example already includes the model IDs and the Docker network addresses.
-
-| Variables | What to set |
-| --- | --- |
-| `MYSQL_DATABASE`, `MYSQL_ROOT_PASSWORD` | A database name and password for MySQL |
-| `GRAPH_DATABASE_PASSWORD` | A password for the Neo4j user `neo4j` |
-| `PARSING_MODEL_API_KEY` | OpenRouter key for PDF conversion |
-| `LLM_API_KEY`, `EMBEDDING_API_KEY` | OpenRouter keys for Cognee's extraction and embedding models |
-| `AGENT_MODEL_API_KEY` | OpenRouter key for chat |
-
-You can use one OpenRouter key for all four model settings. Keep `.env` private.
-
-> Running the containers locally still sends page images, document text and chat context to external models through OpenRouter. Start with a PDF you're comfortable sharing.
-
-Create `data/bronze/` if needed and put a PDF there. Subfolders work too. Start the stack from the repository root.
-
-```sh
-docker compose up -d --build
-docker compose ps
-```
-
-Open [Docspace](http://localhost:4200). In **Documents**, check that the file appears and open its Markdown preview once parsing finishes. A PDF at `data/bronze/reports/example.pdf` produces `data/silver/reports/example.md`.
-
-Follow ingestion under **Graph jobs**. When the file is ingested, select **Refresh graph** on the **Graph** page or start a conversation in **AI agent**. Try asking “What are the main findings in this report? Cite the passages.”
+<div style="text-align: center;">
+    <img src="assets/web_app.png" alt="Frontend Application" width="950", height="550"/>
+</div>
 
 ## How it works
 
-| Component | Role | Local access |
+| Component | Role | Stack |
 | --- | --- | --- |
-| [Web app](src/app/README.md) | Angular interface for files, jobs, the graph and chat sessions | [Open app](http://localhost:4200) |
-| [Document Manager](src/services/doc_manager_service/README.md) | Scans files every 20 seconds, submits jobs and stores their status in MySQL | [API docs](http://localhost:8000/docs) |
-| [Parser](src/services/parser_service/README.md) | Three workers share one Redis queue. Each PDF goes to one Docling worker. | [API docs](http://localhost:8001/docs) |
-| [Graph RAG](src/services/graph_rag_service/README.md) | Cognee ingests Markdown in batches of up to 25 files and writes the graph to Neo4j | [API docs](http://localhost:8002/docs) |
-| [Agent](src/services/agent_service/README.md) | OpenCode runs chat sessions and starts a Python MCP server in the same container | [Chat](http://localhost:4200/agent) |
+| [Web app](src/app/README.md) | Angular interface for files, jobs, the graph and chat sessions | Angular |
+| [Document Manager](src/services/doc_manager_service/README.md) | Scans files every 20 seconds, submits jobs and stores their status in MySQL | FastAPI, MySQL, Apscheduler |
+| [Parser](src/services/parser_service/README.md) | Three workers share one Redis queue. Each PDF goes to one Docling worker. | FastAPI, Redis, Docling, OpenRouter |
+| [Graph RAG](src/services/graph_rag_service/README.md) | Cognee ingests Markdown in batches of up to 25 files and writes the graph to Neo4j | FastAPI, Neo4j, Cognee |
+| [Agent](src/services/agent_service/README.md) | OpenCode runs chat sessions and starts a Python MCP server in the same container | FastAPI, OpenCode, FastMCP |
 
-```mermaid
-flowchart LR
-    UI[Web app] --> Manager[Document Manager API]
-    Manager --> DB[(MySQL)]
-    Worker[Document Manager worker] --> DB
-    Worker --> Parser[Parser API]
-    Parser --> PQ["Redis · parsing_jobs"] --> Parse[3 Docling workers]
-    Parse -->|Markdown| Files[(silver/)]
-    Parse -->|Vision model| Router[OpenRouter]
-    Worker -->|Batch of paths| Graph[Graph API]
-    Graph --> GQ["Redis · graph_rag_jobs"] --> Cognee["Graph worker · Cognee"]
-    Files --> Cognee
-    Cognee --> Neo[(Neo4j)]
-    Graph -->|Graph view| Neo
-    Cognee -->|Extraction and embeddings| Router
-    UI -->|Graph snapshot| Graph
-    UI -->|Chat| Agent["OpenCode + MCP"]
-    Agent -->|Chat model| Router
-    Agent -->|GET /search| Graph
-    Agent -->|10 pooled connections| DB
-    Agent -->|Cypher| Neo
+## Installation
+
+### Running the Project (Locally with Docker Compose)
+
+<div style="text-align: center;">
+    <img src="assets/local_setup_2.png" alt="Local Setup" width="950", height="550"/>
+</div>
+
+1. **Clone the repository:**
+
+   ```bash
+   git clone https://github.com/Lahdhirim/RAG_GENAI-docspace-microservices.git docspace
+   cd docspace
+   ```
+
+2. **Add your PDF documents to `data/bronze/`.**
+
+   You can use any folder structure. The document manager scans subdirectories automatically.
+
+   ```text
+   data/bronze/
+   ├── reports/
+   │   └── annual-report.pdf
+   └── research/
+       └── paper.pdf
+   ```
+
+3. **Create a `.env` file using `.env.example` as a template.**
+
+   Fill in the required values, including your VLM API key under `PARSING_MODEL_API_KEY`.
+
+   The current implementation uses **OpenRouter**. Support for other providers exposing an OpenAI-compatible API is planned.
+
+4. **Build and start the application:**
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+   The initial build and startup typically take around **three minutes**, depending on your machine, internet connection and Docker cache.
+
+5. **Open the application at http://localhost:4200.**
+
+#### Persistent Data
+
+Original documents and generated Markdown files are stored in your local `data/` directory. Database and Redis data are stored in persistent Docker volumes.
+
+To stop the application while preserving your data:
+
+```bash
+docker compose down
 ```
 
-The agent can combine a Cypher query with passages from Cognee to check what a relationship means. For file dates and job status, it reads MySQL. See [config/local.yaml](config/local.yaml) for the service addresses, queues and connection pool size.
+To start it again in a later session:
 
-<details>
-<summary>Screenshots and local tools</summary>
-
-[phpMyAdmin](http://localhost:8080) connects to MySQL with server `db`. [Neo4j Browser](http://localhost:7474) connects to `bolt://localhost:7687`.
-
-<img src="assets/phpAdmin.png" alt="Inspecting MySQL tables with phpMyAdmin" width="950" />
-
-<img src="assets/parsing_jobs.png" alt="Parsing job history" width="950" />
-
-<img src="assets/graph.png" alt="Example of a knowledge graph built from documents" width="950" />
-
-[Explore a sample graph](https://lahdhirim.github.io/RAG_GENAI-docspace-microservices/graph.html)
-
-</details>
-
-## Stop and restart
-
-```sh
-docker compose down
+```bash
 docker compose up -d
 ```
 
-PDFs and Markdown stay in `./data`. Named volumes keep MySQL, Redis, Neo4j, Cognee data and OpenCode sessions across restarts.
+Previously completed parsing results remain available, so unchanged documents do not need to be parsed again.
 
-> `docker compose down -v` **deletes** the named volumes. The files in `./data` remain, but the next run may process them again.
+### Running the Project (Kubernetes Clusters)
 
-## Azure Kubernetes Service
+## Local Kubernetes Setup
+Available soon. Instructions for deploying the project on Kubernetes clusters will be provided here. This will include setting up the necessary Kubernetes resources, configuring persistent storage, and managing the application lifecycle within a cluster environment.
 
-The [Kubernetes manifests](k8s/) deploy the web app, Document Manager and parser. MySQL, Redis and Azure Files run outside the cluster. GitHub Actions builds images, pushes them to Azure Container Registry and deploys them to AKS.
+## Azure AKS Setup (Only for Web Application, Document Manager and Parser Service)
 
-> **AKS limitation**
->
-> The Graph API, graph worker, Neo4j and agent run in Compose only. The manager worker still calls the graph step after parsing. [config/azure.yaml](config/azure.yaml) has no graph URL or batch size, so that step can fail on AKS.
+This section describes how to deploy Docspace on Azure Kubernetes Service (AKS) using Azure-managed services, Workload Identity, Azure Key Vault, and GitHub Actions for automated CI/CD.
 
-<img src="assets/aks_setup.png" alt="Docspace resources on Azure" width="950" />
+> **Deployment Scope:** The current Azure AKS setup covers only the Web Application, Document Manager, and Parser Service. The Graph and Agentic components are not included in this deployment due to their higher computational requirements and associated infrastructure costs. These components will initially be developed and tested locally, with future AKS integration requiring more powerful compute nodes and potentially GPU-enabled node pools.
+
+<div style="text-align: center;">
+    <img src="assets/aks_setup.png" alt="AKS Setup" width="950", height="550"/>
+</div>
 
 ### 1. Create Azure Resources
 
-These are the names used in my setup. Replace them with your own when you configure the manifests and workflows.
+Create a resource group and provision the following Azure resources:
 
 | Azure Resource | Resource Name | Purpose |
 |---|---|---|
@@ -127,7 +109,7 @@ These are the names used in my setup. Replace them with your own when you config
 
 #### AKS Configuration
 
-When creating the AKS cluster, enable these features.
+Enable the following features when creating the AKS cluster:
 
 - Microsoft Entra ID authentication.
 - Azure RBAC for Kubernetes authorization.
@@ -136,11 +118,11 @@ When creating the AKS cluster, enable these features.
 - Azure Key Vault Secrets Provider add-on.
 - Azure Files CSI driver.
 
-I used a single `Standard_D4ds_v4` node for development. Size your node pool for the three parsing workers and the other pods.
+Ensure that the node pool has sufficient CPU and memory resources to run all application workloads. In my setup, I selected one node with Standard_D4ds_v4 VM size (Free Tier).
 
 #### MySQL Configuration
 
-Use these values for the application database.
+Create the application database:
 
 - Database name: `intelligent_sharepoint`
 - Administrator username: `docspaceadmin`
@@ -154,7 +136,7 @@ Enable Access Key authentication and use TLS for Redis connections.
 
 Create an Azure File Share named `documents` inside the storage account.
 
-Give the file share the same structure as the local data folder.
+Create the following directories inside the File Share:
 
 ```text
 documents/
@@ -174,11 +156,11 @@ Create three User-Assigned Managed Identities to allow application workloads to 
 | `id-docspace-parser-api` | `parsing-api` | `docspace` |
 | `id-docspace-parser-worker` | `parser-worker` | `docspace` |
 
-#### Configure federated identity credentials
+#### Configure Federated Identity Credentials
 
 For each Managed Identity, navigate to **Federated credentials → Add credential** and select **Kubernetes accessing Azure resources**.
 
-Use the Azure CLI to get the issuer URL for your cluster.
+Retrieve the AKS OIDC Issuer URL:
 
 ```bash
 az aks show \
@@ -188,7 +170,7 @@ az aks show \
   --output tsv
 ```
 
-Create one federated credential per service account.
+Configure each Federated Identity Credential using the following parameters:
 
 | Managed Identity | Subject |
 |---|---|
@@ -196,10 +178,10 @@ Create one federated credential per service account.
 | `id-docspace-parser-api` | `system:serviceaccount:docspace:parsing-api` |
 | `id-docspace-parser-worker` | `system:serviceaccount:docspace:parser-worker` |
 
-Use the same issuer and audience for all three credentials.
+All three credentials must use:
 
-- Set **Issuer** to the AKS OIDC issuer URL.
-- Set **Audience** to `api://AzureADTokenExchange`.
+- **Issuer:** AKS OIDC Issuer URL.
+- **Audience:** `api://AzureADTokenExchange`.
 
 Save the Client ID of each Managed Identity for the GitHub Actions configuration.
 
@@ -207,15 +189,19 @@ Save the Client ID of each Managed Identity for the GitHub Actions configuration
 
 Create an application registration in Microsoft Entra ID named `github-actions-docspace`.
 
-In the Azure portal, open **Microsoft Entra ID → App registrations → New registration**.
+Navigate to:
 
-GitHub Actions uses this identity to push images to ACR and deploy to AKS.
+**Microsoft Entra ID → App registrations → New registration**
+
+The application is used by GitHub Actions to authenticate against Azure, push Docker images to ACR, and deploy Kubernetes resources to AKS.
 
 #### Configure GitHub OIDC Federation
 
-In the app registration, open **Certificates & secrets → Federated credentials → Add credential**.
+Navigate to the application registration:
 
-Select **GitHub Actions deploying Azure resources** and enter the values below.
+**Certificates & secrets → Federated credentials → Add credential**
+
+Select **GitHub Actions deploying Azure resources** and configure the following parameters:
 
 | Parameter | Value |
 |---|---|
@@ -228,9 +214,9 @@ Select **GitHub Actions deploying Azure resources** and enter the values below.
 | Issuer | `https://token.actions.githubusercontent.com` |
 | Audience | `api://AzureADTokenExchange` |
 
-You can find `id` and `owner.id` in the [GitHub repository metadata](https://api.github.com/repos/Lahdhirim/RAG_GENAI-docspace-microservices).
+> **Tip:** The repository ID and its owner's ID can be retrieved using the GitHub REST API. For a repository located at https://github.com/<owner>/<repository>, navigate to https://api.github.com/repos/<owner>/<repository>. The JSON response contains the repository ID (id) and the owner's ID (owner.id).
 
-Keep these IDs for the repository secrets in step 8.
+Save the following identifiers:
 
 - Application (Client) ID.
 - Directory (Tenant) ID.
@@ -242,7 +228,7 @@ GitHub Actions uses OIDC authentication, so no Azure application client secret i
 
 Configure Azure Key Vault to use the Azure RBAC permission model.
 
-Add these secrets to the vault.
+Create the following secrets:
 
 | Secret Name | Value |
 |---|---|
@@ -277,17 +263,15 @@ Assign the following roles to the `github-actions-docspace` service principal at
 
 The custom role must include the permissions required to create and update PersistentVolumes, which are cluster-scoped resources.
 
-Add the following permissions to the custom role.
+Include the following data actions in the custom role definition:
 
 ```json
-{
-  "DataActions": [
+"DataActions": [
     "Microsoft.ContainerService/managedClusters/customresources/read",
     "Microsoft.ContainerService/managedClusters/customresources/write",
     "Microsoft.ContainerService/managedClusters/persistentvolumes/read",
     "Microsoft.ContainerService/managedClusters/persistentvolumes/write"
-  ]
-}
+]
 ```
 
 #### Azure Key Vault
@@ -320,7 +304,9 @@ Ensure that the storage account supports the SMB authentication mechanism used b
 
 Retrieve the public outbound IP address or addresses used by the AKS cluster.
 
-Open **Networking → Firewall rules** on the MySQL Flexible Server.
+Navigate to the MySQL Flexible Server:
+
+**Networking → Firewall rules**
 
 Add firewall rules allowing the AKS outbound public IP addresses to access the MySQL server.
 
@@ -358,9 +344,11 @@ Update the resource names, endpoints, and storage configuration if different Azu
 
 ### 8. Configure GitHub Actions Secrets
 
-In your repository, open **Settings → Secrets and variables → Actions → New repository secret**.
+Navigate to the GitHub repository:
 
-Add the following repository secrets.
+**Settings → Secrets and variables → Actions → New repository secret**
+
+Create the following repository secrets:
 
 | Secret Name | Description |
 |---|---|
@@ -384,7 +372,16 @@ Navigate to the **Actions** tab of the GitHub repository.
 
 Select the **Docspace CI/CD** workflow, click **Run workflow**, and select the `main` branch.
 
-The workflow detects which files changed and deploys shared infrastructure first. The Document Manager, parsing API, parser worker and web app workflows then run in parallel.
+The main workflow orchestrates the deployment in the following order:
+
+1. Detect repository changes.
+2. Deploy shared Kubernetes infrastructure.
+3. Build and deploy the Document Manager.
+4. Build and deploy the Parsing API.
+5. Build and deploy the Parser Workers.
+6. Build and deploy the Web Application.
+
+The application workflows run in parallel after the infrastructure deployment completes successfully.
 
 The infrastructure workflow creates the Kubernetes namespace, ConfigMap, PersistentVolume, and PersistentVolumeClaim.
 
@@ -394,7 +391,7 @@ Subsequent pushes to the `main` branch automatically trigger the relevant workfl
 
 ### 10. Access the Application
 
-Use the Azure CLI to connect to the cluster.
+Connect to the AKS cluster:
 
 ```bash
 az login
@@ -407,13 +404,13 @@ az aks get-credentials \
 kubelogin convert-kubeconfig -l azurecli
 ```
 
-Get the public IP of the web app.
+Retrieve the public IP address of the Web Application LoadBalancer:
 
 ```bash
 kubectl get svc web-app -n docspace
 ```
 
-Use the address in the `EXTERNAL-IP` column to open the app.
+Open the application in a web browser:
 
 ```text
 http://<EXTERNAL-IP>
@@ -423,4 +420,9 @@ The LoadBalancer exposes port `80` and forwards traffic to the Angular applicati
 
 Only clients matching the configured authorized IP range can access the application.
 
-This deployment is intended for development purposes. Production deployments should additionally implement HTTPS, application authentication, monitoring, and appropriate network security controls.
+This deployment is intended for prototyping purposes. Production deployments should additionally implement HTTPS, application authentication, monitoring, and appropriate network security controls.
+
+
+
+
+
