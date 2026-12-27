@@ -124,6 +124,7 @@ svg {
   stroke-linejoin: round;
 }
 .transcript {
+  position: relative;
   overflow: auto;
   flex: 1;
   display: flex;
@@ -260,6 +261,52 @@ summary {
   white-space: pre-wrap;
   background: #f4f7fa;
   border-radius: 6px;
+}
+.question {
+  border: 1px solid var(--line);
+  padding: 18px;
+  border-radius: 12px;
+}
+.question fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.question legend {
+  font-weight: 600;
+  padding: 0;
+}
+.question label,
+.question input[type="text"] {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+.question label {
+  cursor: pointer;
+  accent-color: var(--green);
+}
+.question label:has(:checked) {
+  background: #e5f4ee;
+  border-color: var(--green);
+}
+.question small {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.question footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .composer {
   width: min(90%, 820px);

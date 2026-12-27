@@ -4,7 +4,7 @@ const { conversation, stream } = require("./agent.activity.cjs");
 
 const target = process.env.AGENT_SERVICE_URL || "http://agent_service:4096";
 const route =
-  /^\/api\/agent\/sessions(?:\/(ses_[a-zA-Z0-9]+)(\/(?:message|events|abort))?)?$/;
+  /^\/api\/agent\/sessions(?:\/(ses_[a-zA-Z0-9]+)(\/(?:message|events|abort|question\/(que_[a-zA-Z0-9]+)\/(reply|reject)))?)?$/;
 
 // OpenCode has a shared project history. Scope the web sessions to this browser
 // and keep CLI sessions, tool results and provider details out of the web API.
@@ -22,8 +22,8 @@ function browserPrefix(req, res) {
   return `[web-${createHash("sha256").update(key).digest("hex").slice(0, 32)}] `;
 }
 
-async function opencode(path, method = "GET", body) {
-  const response = await fetch(target + "/session" + path, {
+async function request(path, method = "GET", body) {
+  const response = await fetch(target + path, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -34,10 +34,30 @@ async function opencode(path, method = "GET", body) {
   return response.status === 204 ? true : response.json();
 }
 
+function opencode(path, method, body) {
+  return request("/session" + path, method, body);
+}
+
+// OpenCode lists questions for the whole project, including other browsers.
+async function pendingQuestions(id) {
+  const pending = await request("/question");
+  return pending.filter((q) => q.sessionID === id);
+}
+
+async function readBody(req) {
+  let text = "";
+  req.setEncoding("utf8");
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > 16000) throw new Error("Body too large", { cause: 413 });
+  }
+  return text.trim();
+}
+
 async function handle(req, res) {
   const match = route.exec(req.url);
   if (!match) return res.writeHead(404).end();
-  const [, id, action] = match;
+  const [, id, action, requestID, decision] = match;
   const prefix = browserPrefix(req, res);
   const summary = ({ id, title, time }) => ({
     id,
@@ -61,9 +81,43 @@ async function handle(req, res) {
   const session = await opencode("/" + id);
   if (!session.title.startsWith(prefix)) return res.writeHead(404).end();
   if (action === "/events" && req.method === "GET")
-    return stream(res, target, id, opencode);
+    return stream(res, target, id, opencode, pendingQuestions);
   if (action === "/abort" && req.method === "POST")
     return reply(await opencode("/" + id + "/abort", "POST"));
+  if (requestID && req.method === "POST") {
+    const pending = (await pendingQuestions(id)).find(
+      (q) => q.id === requestID,
+    );
+    if (!pending) return res.writeHead(404).end();
+    if (decision === "reject") return reply(await request(action, "POST"));
+
+    let answers;
+    const body = await readBody(req);
+    try {
+      answers = JSON.parse(body)?.answers;
+    } catch {
+      return res.writeHead(400).end();
+    }
+    if (!Array.isArray(answers) || answers.length !== pending.questions.length)
+      return res.writeHead(400).end();
+    for (const [i, question] of pending.questions.entries()) {
+      const row = answers[i];
+      if (
+        !Array.isArray(row) ||
+        !row.length ||
+        (!question.multiple && row.length > 1) ||
+        row.some(
+          (value) =>
+            typeof value !== "string" ||
+            !value.trim() ||
+            (question.custom === false &&
+              !question.options.some((o) => o.label === value)),
+        )
+      )
+        return res.writeHead(400).end();
+    }
+    return reply(await request(action, "POST", { answers }));
+  }
   const status = await opencode("/status");
   const busy = Boolean(status[id] && status[id].type !== "idle");
   const path = `/${id}/message`;
@@ -76,13 +130,7 @@ async function handle(req, res) {
     return reply(await opencode("/" + id, "DELETE"));
   }
   if (action === "/message" && req.method === "POST") {
-    let text = "";
-    req.setEncoding("utf8");
-    for await (const chunk of req) {
-      text += chunk;
-      if (text.length > 16000) return res.writeHead(413).end();
-    }
-    text = text.trim();
+    const text = await readBody(req);
     if (!text) return res.writeHead(400).end();
     if (session.title === prefix) {
       await opencode("/" + id, "PATCH", {
@@ -116,7 +164,9 @@ module.exports = {
       await handle(req, res);
     } catch (error) {
       if (!res.headersSent)
-        res.writeHead(error.cause === 404 ? 404 : 502).end();
+        res
+          .writeHead([404, 413].includes(error.cause) ? error.cause : 502)
+          .end();
     }
     return req.url;
   },

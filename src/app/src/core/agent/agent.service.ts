@@ -1,4 +1,4 @@
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { computed, inject, Injectable, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 
@@ -9,7 +9,13 @@ interface Message {
   stopped?: boolean;
   steps?: {
     label: string;
-    status: "pending" | "running" | "completed" | "error";
+    status:
+      | "pending"
+      | "running"
+      | "completed"
+      | "error"
+      | "waiting for answer"
+      | "dismissed";
     duration?: number;
     query?: string;
   }[];
@@ -20,7 +26,24 @@ interface History {
   busy: boolean;
 }
 
+export interface Question {
+  question: string;
+  options: { label: string; description: string }[];
+  multiple?: boolean;
+  custom?: boolean;
+  selected: string[];
+  text: string;
+}
+
+interface QuestionRequest {
+  id: string;
+  questions: Question[];
+  submitting?: boolean;
+  error?: string;
+}
+
 export interface Session {
+  question?: QuestionRequest;
   id: string;
   title: string;
   updated: number;
@@ -89,7 +112,7 @@ export class AgentService {
   }
 
   async history(id: string) {
-    this.update(id, { loading: true, error: "" });
+    this.update(id, { loading: true, error: "", question: undefined });
     try {
       const history = await firstValueFrom(
         this.http.get<History>(`${endpoint}/${id}/message`),
@@ -120,10 +143,22 @@ export class AgentService {
       this.streams.delete(id);
       this.history(id);
     };
+    let pending: QuestionRequest | undefined;
     source.onmessage = (event) => {
-      const { done, answer, activity, startedAt } = JSON.parse(event.data);
+      const { done, answer, activity, startedAt, question } = JSON.parse(
+        event.data,
+      );
       if (done) return finish();
+      // Keep choices intact when a new activity snapshot repeats the same request.
+      if (pending?.id !== question?.id) {
+        pending = question;
+        for (const q of pending?.questions ?? []) {
+          q.selected = [];
+          q.text = "";
+        }
+      }
       this.update(id, {
+        question: pending,
         activity,
         startedAt,
         messages: answer ? [...previous, answer] : messages,
@@ -136,6 +171,37 @@ export class AgentService {
         if (this.streams.get(id) === source) finish();
       }, 2500);
     };
+  }
+
+  async respond(session: Session, dismiss = false) {
+    const { id, question } = session;
+    if (!question || question.submitting) return;
+    const action = dismiss ? "reject" : "reply";
+    const answers = question.questions.map((q) =>
+      q.text.trim() ? [...q.selected, q.text.trim()] : q.selected,
+    );
+    question.submitting = true;
+    question.error = "";
+    try {
+      await firstValueFrom(
+        this.http.post(
+          `${endpoint}/${id}/question/${question.id}/${action}`,
+          dismiss ? {} : { answers },
+        ),
+      );
+      // The stream removes this request and continues the same turn.
+    } catch (error) {
+      if (this.sessions().find((s) => s.id === id)?.question !== question)
+        return;
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.streams.get(id)?.close();
+        this.streams.delete(id);
+        return this.history(id);
+      }
+      question.submitting = false;
+      question.error = "Could not send your response. Please try again.";
+      this.update(id, { question });
+    }
   }
 
   async stop(id: string) {

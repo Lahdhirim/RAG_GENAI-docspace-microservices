@@ -139,7 +139,67 @@
           }
         </article>
       }
-      @if (active()?.busy) {
+      @if (active()?.question; as request) {
+        <article #prompt class="question">
+          @for (q of request.questions; track q; let i = $index) {
+            <fieldset [disabled]="request.submitting">
+              <legend>{{ q.question }}</legend>
+              @if (q.multiple) {
+                <small>Select all that apply</small>
+              }
+              @for (option of q.options; track $index) {
+                <label>
+                  <input
+                    #choice
+                    [type]="q.multiple ? 'checkbox' : 'radio'"
+                    [name]="'question-' + i"
+                    [checked]="q.selected.includes(option.label)"
+                    (change)="choose(q, option.label, choice.checked)"
+                  />
+                  <span
+                    >{{ option.label }}
+                    @if (option.description) {
+                      <small>{{ option.description }}</small>
+                    }
+                  </span>
+                </label>
+              }
+              @if (q.custom !== false) {
+                <input
+                  #custom
+                  type="text"
+                  [value]="q.text"
+                  [attr.aria-label]="'Your answer: ' + q.question"
+                  placeholder="Type your own answer"
+                  maxlength="16000"
+                  (input)="writeAnswer(q, custom.value)"
+                />
+              }
+            </fieldset>
+          }
+          @if (request.error) {
+            <div class="warning" role="alert">{{ request.error }}</div>
+          }
+          <footer>
+            <button
+              type="button"
+              class="button"
+              [disabled]="request.submitting"
+              (click)="chat.respond(active()!, true)"
+            >
+              Dismiss
+            </button>
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="request.submitting || !answered(request.questions)"
+              (click)="chat.respond(active()!)"
+            >
+              Send answer
+            </button>
+          </footer>
+        </article>
+      } @else if (active()?.busy) {
         <article class="activity" role="status">
           {{
             active()?.stopping ? "Stopping…" : active()?.activity || "Sending…"
@@ -158,7 +218,7 @@
         </div>
       }
     </div>
-    <div class="composer">
+    <div class="composer" [hidden]="!!active()?.question">
       <div class="field">
         <textarea
           #input
