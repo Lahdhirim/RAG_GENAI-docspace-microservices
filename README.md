@@ -9,22 +9,15 @@ The idea is simple: upload and manage documents, automatically parse their conte
 
 ## How it works
 
-| Component | Role | Local access |
+| Component | Role | Stack |
 | --- | --- | --- |
-| [Web app](src/app/README.md) | Angular interface for files, jobs, the graph and chat sessions | [Open app](http://localhost:4200) |
-| [Document Manager](src/services/doc_manager_service/README.md) | Scans files every 20 seconds, submits jobs and stores their status in MySQL | [API docs](http://localhost:8000/docs) |
-| [Parser](src/services/parser_service/README.md) | Three workers share one Redis queue. Each PDF goes to one Docling worker. | [API docs](http://localhost:8001/docs) |
-| [Graph RAG](src/services/graph_rag_service/README.md) | Cognee ingests Markdown in batches of up to 25 files and writes the graph to Neo4j | [API docs](http://localhost:8002/docs) |
-| [Agent](src/services/agent_service/README.md) | OpenCode runs chat sessions and starts a Python MCP server in the same container | [Chat](http://localhost:4200/agent) |
+| [Web app](src/app/README.md) | Angular interface for files, jobs, the graph and chat sessions | Angular |
+| [Document Manager](src/services/doc_manager_service/README.md) | Scans files every 20 seconds, submits jobs and stores their status in MySQL | FastAPI, MySQL, Apscheduler |
+| [Parser](src/services/parser_service/README.md) | Three workers share one Redis queue. Each PDF goes to one Docling worker. | FastAPI, Redis, Docling, OpenRouter |
+| [Graph RAG](src/services/graph_rag_service/README.md) | Cognee ingests Markdown in batches of up to 25 files and writes the graph to Neo4j | FastAPI, Neo4j, Cognee |
+| [Agent](src/services/agent_service/README.md) | OpenCode runs chat sessions and starts a Python MCP server in the same container | FastAPI, OpenCode, FastMCP |
 
 ## Installation
-
-### Requirements
-The project is designed to run locally with Docker Desktop.
-
-Requirements are:
-- Git
-- Docker Desktop with Docker Compose.
 
 ### Running the Project (Locally with Docker Compose)
 
