@@ -1,69 +1,21 @@
 # Docspace: Document Management Platform (Under Construction 🚧)
-Docspace is a document management platform built with Python, Angular, and Docker. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee, enabling document previews and GraphRAG question answering.
+Docspace is a document management platform built with Python and Angular. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee, enabling document previews and GraphRAG question answering.
 
-The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface. The backend is built with Python and FastAPI, while Docker and Kubernetes are used to manage the different services and scale the parsing workers.
- 
-## Document Manager Service (MySQL and APScheduler)
-The Document Manager is responsible for keeping track of documents and their processing status.
-
-It uses FastAPI to expose the API endpoints, MySQL to store document metadata and parsing jobs, and APScheduler to run background tasks.
-The scheduler periodically scans the document directory, detects new or missing files, submits documents for parsing, and updates their status in the database.
-
-## SQL DB Service
-MySQL stores information about documents and their parsing jobs, including processing status, execution times, errors, and extracted content.
-
-### Optional : phpMyAdmin
-For development and debugging, phpMyAdmin provides a simple way to inspect the database without writing SQL queries manually.
-
-<div style="text-align: center;">
-    <img src="assets/phpAdmin.png" alt="phpMyAdmin" width="950", height="550"/>
-</div>
-
-## Parsing Service (Docling, OpenRouter and Redis Queue)
-
-The Parsing Service handles the actual document processing.
-It uses Docling to convert PDF documents into structured Markdown, with a vision-language model accessed through OpenRouter.
-Parsing jobs are managed using Redis Queue (RQ), allowing the API to submit jobs without waiting for the parsing process to finish.
-
-The service is split into two components:
-
-- **Parsing API**: receives parsing requests, adds jobs to Redis, and exposes their status.
-- **Parsing Workers**: consume jobs from the queue, process documents, and save the extracted Markdown content.
-
-Docker Compose and AKS both run three workers on the `parsing_jobs` queue. Only the workers install Docling.
-
-<div style="text-align: center;">
-    <img src="assets/parsing_jobs.png" alt="Parsing Jobs" width="950", height="550"/>
-</div>
-
-## Graph-RAG Service (Cognee, OpenRouter, Neo4j)
-Available soon. This service will leverage Cognee and OpenRouter for processing, and Neo4j for graph-based storage and retrieval of document relationships.
-
-### Interactive Graph-RAG
-<div style="text-align: center;">
-    <img src="assets/graph.png" alt="Graph-RAG" width="950", height="550"/>
-</div>
-
-Available at the following URL: [Interactive Graph](https://lahdhirim.github.io/RAG_GENAI-docspace-microservices/graph.html)
-
-## AI-Agents Service
-Available soon. This service will leverage AI agents to automate workflows, interact with the document management system, and perform tasks based on user instructions.
-
-## Frontend Application (Codex)
-The frontend is an Angular and TypeScript application designed to provide a modern interface for document management.
-
-This application is entirely developed by **OpenAI Codex**, allowing me to focus on the Python backend and infrastructure while leveraging AI-assisted development for the frontend.
-
-Codex was given the following instructions:
-- Build a modern and responsive Angular application.
-- Integrate the existing FastAPI endpoints.
-- Keep all frontend code strictly within the app/ directory.
-- Do not modify the backend, Docker configuration, or other services.
-- Submit all frontend changes through a dedicated GitHub Pull Request for review.
+The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface.
 
 <div style="text-align: center;">
     <img src="assets/web_app.png" alt="Frontend Application" width="950", height="550"/>
 </div>
+
+## How it works
+
+| Component | Role | Local access |
+| --- | --- | --- |
+| [Web app](src/app/README.md) | Angular interface for files, jobs, the graph and chat sessions | [Open app](http://localhost:4200) |
+| [Document Manager](src/services/doc_manager_service/README.md) | Scans files every 20 seconds, submits jobs and stores their status in MySQL | [API docs](http://localhost:8000/docs) |
+| [Parser](src/services/parser_service/README.md) | Three workers share one Redis queue. Each PDF goes to one Docling worker. | [API docs](http://localhost:8001/docs) |
+| [Graph RAG](src/services/graph_rag_service/README.md) | Cognee ingests Markdown in batches of up to 25 files and writes the graph to Neo4j | [API docs](http://localhost:8002/docs) |
+| [Agent](src/services/agent_service/README.md) | OpenCode runs chat sessions and starts a Python MCP server in the same container | [Chat](http://localhost:4200/agent) |
 
 ## Installation
 
@@ -73,16 +25,11 @@ The project is designed to run locally with Docker Desktop.
 Requirements are:
 - Git
 - Docker Desktop with Docker Compose.
-- (Optional) Kubernetes, enabled directly through Docker Desktop:
-
-<div align="center">
-  <img src="assets/k8s_docker.png" alt="Kubernetes configuration in Docker Desktop" width="950"/>
-</div>
 
 ### Running the Project (Locally with Docker Compose)
 
 <div style="text-align: center;">
-    <img src="assets/local_setup.png" alt="Local Setup" width="950", height="550"/>
+    <img src="assets/local_setup_2.png" alt="Local Setup" width="950", height="550"/>
 </div>
 
 1. **Clone the repository:**
@@ -137,8 +84,6 @@ docker compose up -d
 ```
 
 Previously completed parsing results remain available, so unchanged documents do not need to be parsed again.
-
-> **Warning:** `docker compose down -v` deletes the named volumes, including the database and Redis data. Your local `data/` directory remains intact, but losing the database records can cause documents to be parsed again.
 
 ### Running the Project (Kubernetes Clusters)
 
@@ -482,5 +427,9 @@ The LoadBalancer exposes port `80` and forwards traffic to the Angular applicati
 
 Only clients matching the configured authorized IP range can access the application.
 
-This deployment is intended for development purposes. Production deployments should additionally implement HTTPS, application authentication, monitoring, and appropriate network security controls.
+This deployment is intended for prototyping purposes. Production deployments should additionally implement HTTPS, application authentication, monitoring, and appropriate network security controls.
+
+
+
+
 
