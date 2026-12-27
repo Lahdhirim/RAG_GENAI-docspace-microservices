@@ -37,6 +37,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      graph_api:
+        condition: service_healthy
     command: ["sh", "-c", "python -m database.tables && exec uvicorn app:app --host 0.0.0.0 --port 8000"]
     env_file:
       - ./.env
@@ -133,6 +135,12 @@ services:
     restart: always
     ports:
       - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
     depends_on:
       redis:
           condition: service_healthy
@@ -168,6 +176,26 @@ services:
     volumes:
       - ./data:/app/data
       - cognee-data:/app/cognee
+  
+  agent_service:
+    build:
+      context: .
+      dockerfile: src/services/agent_service/Dockerfile
+    restart: always
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      graph_api:
+        condition: service_healthy
+    ports:
+      - "4096:4096"
+    volumes:
+      - ./data:/app/data:ro
+      - opencode_data:/root/.local/share/opencode
 
   web_app:
     build:
@@ -185,4 +213,5 @@ volumes:
   redis-data:
   neo4j-data:
   neo4j_logs:
+  opencode_data:
   cognee-data:

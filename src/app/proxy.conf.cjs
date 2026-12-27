@@ -8,6 +8,7 @@ const apiProxy = {
   changeOrigin: true,
 };
 module.exports = {
+  "/api/agent/sessions": require("./agent.proxy.cjs"),
   "/documents": {
     ...apiProxy,
     bypass(request) {

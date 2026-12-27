@@ -48,9 +48,12 @@ import {
           ariaCurrentWhenActive="page"
           ><span aria-hidden="true">⚯</span> Graph</a
         >
-        <button disabled title="AI agent: coming soon">
-          <span aria-hidden="true">✧</span>AI agent<small>Coming soon</small>
-        </button>
+        <a
+          routerLink="/agent"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">✧</span> AI agent</a
+        >
       </nav>
       <div class="sidebar-footer">
         <span class="status-dot"></span> Document platform<small
@@ -78,6 +81,7 @@ export class AppComponent {
         const path = event.urlAfterRedirects.split(/[?#]/)[0];
         const titles: Record<string, string> = {
           "/parsing": "Parsing",
+          "/agent": "AI agent",
           "/graph": "Graph",
           "/graph-jobs": "Graph jobs",
         };
