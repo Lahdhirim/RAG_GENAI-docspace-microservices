@@ -27,7 +27,7 @@ def query_cognee(query: str) -> dict:
         response = requests.get(
             f"{GRAPH_SERVICE_URL}/query",
             params={"query": query},
-            timeout=30,
+            timeout=45,
         )
         response.raise_for_status()
         results, message = response.json().get("results", []), response.json().get(
