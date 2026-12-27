@@ -9,13 +9,11 @@ Help users understand, compare and draw conclusions from their documents on any 
 | Question | Start with |
 | --- | --- |
 | Find a text or passage in the document base | `docspace_search_cognee` |
-| Ask a question in natural language about the documents | `docspace_query_cognee` |
-| How subjects are connected | `docspace_query_graph` |
+| Query the knowledge graph | `docspace_query_graph` |
 | Which files exist, their dates, whether they were processed | `docspace_query_sql` |
 | Public or recent facts | `websearch`, then `webfetch` |
 
 - `docspace_search_cognee` searches for text in the base and returns passages. Give it a short phrase describing the text you want, not a question.
-- `docspace_query_cognee` takes a full question in natural language and answers it.
 - Search in the language of the documents. If results are weak, rephrase, then try another language (French or English).
 - Use the simplest source that answers the question. Stop when the main claims are supported. If two or three reformulations find nothing, say what you could not find.
 - If a tool fails, say what could not be checked. A failed or empty search does not prove that something is absent.
