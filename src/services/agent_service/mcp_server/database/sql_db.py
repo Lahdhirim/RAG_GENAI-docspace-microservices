@@ -6,6 +6,8 @@ from config import MYSQL_CONFIG
 
 logger = create_logger("SQL_database", "logs/sql_database.log")
 
+
+# TODO: Create a user in the MySQL database with SELECT privileges for read-only access
 # Initialize MySQL connection pool for concurrent access
 logger.info("[CONNECTION] Connecting to database host: %s", MYSQL_CONFIG["host"])
 pool = MySQLConnectionPool(pool_name="docspace", **MYSQL_CONFIG)
