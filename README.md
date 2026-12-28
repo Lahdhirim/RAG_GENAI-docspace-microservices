@@ -3,6 +3,12 @@ Docspace is a document management platform built with Python and Angular. Its in
 
 The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface.
 
+## Demo
+
+[![Watch the Docspace Demo](assets/video_img.png)](https://www.youtube.com/watch?v=1wzjffawFVo)
+
+Click on the image to watch the full demo on YouTube.
+
 ## How it works
 
 | Component | Role | Stack |
