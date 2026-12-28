@@ -289,6 +289,67 @@ def get_documents_to_parse() -> list[Document]:
         raise
 
 
+def get_parsed_content_query(content_hash: str, document_id: str) -> str | None:
+    """Find a successful parse of another document with the same content."""
+    try:
+        cursor.execute(
+            """
+            SELECT j.content
+            FROM documents d JOIN jobs j ON j.document_id = d.id
+            WHERE d.content_hash = %s AND d.id <> %s
+              AND d.is_parsed = TRUE AND j.status = 'COMPLETED'
+              AND j.content REGEXP '[^[:space:]]'
+            ORDER BY j.finished_at DESC, j.job_id DESC
+            LIMIT 1
+            """,
+            (content_hash, document_id),
+        )
+        row = cursor.fetchone()
+        return row["content"] if row else None
+    except Exception:
+        logger.exception(
+            "[GET PARSED CONTENT] Error fetching content for %s", document_id
+        )
+        connection.rollback()
+        raise
+
+
+def insert_reused_job_query(
+    document: Document, job_id: str, document_path: str, content: str, output_path: str
+) -> None:
+    """Record the completed job and mark the copy as parsed."""
+    try:
+        connection.start_transaction()
+        cursor.execute(
+            """
+            UPDATE documents SET is_parsed = TRUE, submission_status = 'SUBMITTED',
+                                 submission_error = NULL
+            WHERE id = %s AND content_hash = %s AND is_present = TRUE
+              AND is_parsed = FALSE AND submission_status = 'NOT_SUBMITTED'
+              AND NOT EXISTS (SELECT 1 FROM jobs WHERE document_id = documents.id)
+            """,
+            (document.id, document.content_hash),
+        )
+        if not cursor.rowcount:
+            connection.rollback()
+            return
+
+        cursor.execute(
+            """
+            INSERT INTO jobs (job_id, document_id, relative_path, status,
+                              started_at, finished_at, waiting_duration, execution_duration,
+                              content, silver_relative_path)
+            VALUES (%s, %s, %s, 'COMPLETED', NOW(), NOW(), 0, 0, %s, %s)
+            """,
+            (job_id, document.id, document_path, content, output_path),
+        )
+        connection.commit()
+    except Exception:
+        logger.exception("[INSERT REUSED JOB] Error saving job for %s", document.id)
+        connection.rollback()
+        raise
+
+
 def insert_parsing_job(job_data: dict) -> None:
     """Insert a newly submitted parsing job into the jobs table."""
     try:

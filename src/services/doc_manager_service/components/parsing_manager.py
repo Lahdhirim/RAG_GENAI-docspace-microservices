@@ -1,10 +1,14 @@
 from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
 
 import requests
 from database.queries import (
     get_active_parsing_jobs,
     get_documents_to_parse,
+    get_parsed_content_query,
     insert_parsing_job,
+    insert_reused_job_query,
     update_document_submission_status,
     update_is_parsed_status,
     update_parsing_job_status,
@@ -13,7 +17,7 @@ from models.document import Document
 from utils.job_status import JobStatus
 from utils.logger import create_logger
 
-from config import PARSER_SERVICE_URL
+from config import DATA_DIR, PARSER_SERVICE_URL
 
 logger = create_logger("parsing_jobs", "logs/parsing_jobs.log")
 
@@ -183,6 +187,50 @@ def update_documents_status(
         )
 
 
+def _reuse_result(document: Document, content: str) -> None:
+    """Give the copy its own job and file, even if the original has moved."""
+    relative = Path(document.relative_path)
+    silver = DATA_DIR / "silver"
+    output = silver / relative.with_suffix(".md")
+    if (
+        relative.is_absolute()
+        or ".." in relative.parts
+        or not output.resolve().is_relative_to(DATA_DIR.resolve() / "silver")
+    ):
+        raise ValueError("Invalid Markdown destination")
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    job_id = f"reuse-{uuid4()}"
+    temporary = output.with_name(f".{job_id}.tmp")
+    document_path = DATA_DIR / "bronze" / relative
+    try:
+        temporary.write_text(content, encoding="utf-8")
+        temporary.replace(output)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
+
+    insert_reused_job_query(document, job_id, str(document_path), content, str(output))
+
+
+def documents_to_submit(documents: list[Document]) -> list[Document]:
+    """Submit documents that have no matching successful parse."""
+    submissions = []
+    for document in documents:
+        content = get_parsed_content_query(document.content_hash, document.id)
+        if content is None:
+            submissions.append(document)
+            continue
+
+        try:
+            _reuse_result(document, content)
+        except (OSError, ValueError):
+            logger.exception(
+                "Could not save Markdown for %s. Will retry next scan.", document.id
+            )
+    return submissions
+
+
 def manage_parsing_jobs():
     """Run one parsing cycle: refresh active jobs, then submit new documents."""
     logger.info("=" * 80)
@@ -199,8 +247,8 @@ def manage_parsing_jobs():
     update_jobs_status(redis_jobs_status)
     update_is_parsed_status()
 
-    # 4. Retrieve the list of documents that need parsing
-    documents_to_parse = get_documents_to_parse()
+    # 4. Reuse matching completed jobs before submitting any new ones
+    documents_to_parse = documents_to_submit(get_documents_to_parse())
     logger.info(
         "[PARSING JOBS] Retrieved %d documents to parse.", len(documents_to_parse)
     )

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS documents (
     file_name VARCHAR(255) NOT NULL,
     extension VARCHAR(10) NOT NULL,
     content_hash CHAR(64) NOT NULL,
+    INDEX idx_documents_content_hash (content_hash),
 
     size_bytes BIGINT UNSIGNED NOT NULL,
     file_created_at DATETIME NULL,
