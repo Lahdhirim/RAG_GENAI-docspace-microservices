@@ -11,7 +11,17 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { FormsModule } from "@angular/forms";
-import { Subject, catchError, of, switchMap, tap, forkJoin } from "rxjs";
+import {
+  Subject,
+  catchError,
+  of,
+  exhaustMap,
+  tap,
+  forkJoin,
+  interval,
+  merge,
+  map,
+} from "rxjs";
 import { DocumentPreviewComponent } from "../documents/document-preview.component";
 import { DocumentsService } from "../../core/documents/documents.service";
 import { DocumentRecord } from "../../core/documents/document.model";
@@ -36,7 +46,7 @@ export class JobsComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly graph = this.route.snapshot.routeConfig?.path === "graph-jobs";
   readonly kind = this.graph ? "Graph" : "Parsing";
-  private readonly refresh = new Subject<string | null>();
+  private readonly refresh = new Subject<void>();
   readonly jobs = signal<JobRecord[]>([]);
   readonly loading = signal(false);
   readonly loaded = signal(false);
@@ -115,23 +125,34 @@ export class JobsComponent {
     ),
   );
   constructor() {
-    this.refresh
+    merge(
+      this.refresh.pipe(map(() => true)),
+      interval(10_000).pipe(map(() => false)),
+    )
       .pipe(
-        tap(() => {
-          this.loading.set(true);
-          this.error.set("");
-        }),
-        switchMap(() =>
-          forkJoin({
+        exhaustMap((manual) => {
+          this.loading.set(manual);
+          return forkJoin({
             jobs: this.api.list(this.graph),
             documents: this.documentApi.list().pipe(catchError(() => of(null))),
           }).pipe(
             tap(({ jobs, documents }) => {
-              this.documents.set(documents ?? []);
+              this.error.set("");
+              if (documents) this.documents.set(documents);
               this.metadataUnavailable.set(documents === null);
               this.jobs.set(jobs);
               this.loaded.set(true);
-              this.page.set(1);
+              this.page.set(Math.min(this.page(), this.pageCount()));
+              const selected = this.selected();
+              if (selected) {
+                this.selected.set(
+                  jobs.find(
+                    (job) =>
+                      job.job_id === selected.job_id &&
+                      job.document_id === selected.document_id,
+                  ) ?? selected,
+                );
+              }
               this.refreshedAt.set(
                 new Intl.DateTimeFormat("en-US", { timeStyle: "short" }).format(
                   new Date(),
@@ -152,8 +173,8 @@ export class JobsComponent {
               );
               return of(null);
             }),
-          ),
-        ),
+          );
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.loading.set(false));
@@ -164,11 +185,11 @@ export class JobsComponent {
         this.page.set(1);
         this.jobs.set([]);
         this.loaded.set(false);
-        this.refresh.next(this.documentId());
+        this.refresh.next();
       });
   }
   load(): void {
-    if (!this.loading()) this.refresh.next(this.documentId());
+    if (!this.loading()) this.refresh.next();
   }
   filter(field: "query" | "status", value: string): void {
     this[field].set(value);
