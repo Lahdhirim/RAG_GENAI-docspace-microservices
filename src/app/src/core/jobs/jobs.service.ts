@@ -5,9 +5,12 @@ import { parseStatusesResponse } from "./job.model";
 @Injectable({ providedIn: "root" })
 export class JobsService {
   private readonly http = inject(HttpClient);
-  list() {
+  list(graph = false) {
     return this.http
-      .get<unknown>("/parsing_statuses")
-      .pipe(timeout(15000), map(parseStatusesResponse));
+      .get<unknown>(graph ? "/graph_statuses" : "/parsing_statuses")
+      .pipe(
+        timeout(15000),
+        map((response) => parseStatusesResponse(response, graph)),
+      );
   }
 }

@@ -1,88 +1,30 @@
-# Docspace: Document Management Platform (Under Construction 🚧)
-Docspace is a document management platform built with Python, Angular, and Docker. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee, enabling document previews and GraphRAG question answering.
+# Docspace: Document Management Platform
+Docspace is a document management platform built with Python and Angular. Its independent microservices synchronize documents, convert PDFs into Markdown, and build Neo4j knowledge graphs with Cognee. OpenCode handles AI-driven question answering based on the ingested content.
 
-The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface. The backend is built with Python and FastAPI, while Docker and Kubernetes are used to manage the different services and scale the parsing workers.
- 
-## Document Manager Service (MySQL and APScheduler)
-The Document Manager is responsible for keeping track of documents and their processing status.
+The idea is simple: upload and manage documents, automatically parse their content, and make the extracted information available for search, preview, and question answering through a web interface.
 
-It uses FastAPI to expose the API endpoints, MySQL to store document metadata and parsing jobs, and APScheduler to run background tasks.
-The scheduler periodically scans the document directory, detects new or missing files, submits documents for parsing, and updates their status in the database.
+## Demo
 
-## SQL DB Service
-MySQL stores information about documents and their parsing jobs, including processing status, execution times, errors, and extracted content.
+[![Watch the Docspace Demo](assets/video_img.png)](https://www.youtube.com/watch?v=1wzjffawFVo)
 
-### Optional : phpMyAdmin
-For development and debugging, phpMyAdmin provides a simple way to inspect the database without writing SQL queries manually.
+Click on the image to watch the full demo on YouTube.
 
-<div style="text-align: center;">
-    <img src="assets/phpAdmin.png" alt="phpMyAdmin" width="950", height="550"/>
-</div>
+## How it works
 
-## Parsing Service (Docling, OpenRouter and Redis Queue)
-
-The Parsing Service handles the actual document processing.
-It uses Docling to convert PDF documents into structured Markdown, with a vision-language model accessed through OpenRouter.
-Parsing jobs are managed using Redis Queue (RQ), allowing the API to submit jobs without waiting for the parsing process to finish.
-
-The service is split into two components:
-
-- **Parsing API**: receives parsing requests, adds jobs to Redis, and exposes their status.
-- **Parsing Workers**: consume jobs from the queue, process documents, and save the extracted Markdown content.
-
-Docker Compose and AKS both run three workers on the `parsing_jobs` queue. Only the workers install Docling.
-
-<div style="text-align: center;">
-    <img src="assets/parsing_jobs.png" alt="Parsing Jobs" width="950", height="550"/>
-</div>
-
-## Graph-RAG Service (Cognee, OpenRouter, Neo4j)
-Available soon. This service will leverage Cognee and OpenRouter for processing, and Neo4j for graph-based storage and retrieval of document relationships.
-
-### Interactive Graph-RAG
-<div style="text-align: center;">
-    <img src="assets/graph.png" alt="Graph-RAG" width="950", height="550"/>
-</div>
-
-Available at the following URL: [Interactive Graph](https://lahdhirim.github.io/RAG_GENAI-docspace-microservices/graph.html)
-
-## AI-Agents Service
-Available soon. This service will leverage AI agents to automate workflows, interact with the document management system, and perform tasks based on user instructions.
-
-## Frontend Application (Codex)
-The frontend is an Angular and TypeScript application designed to provide a modern interface for document management.
-
-This application is entirely developed by **OpenAI Codex**, allowing me to focus on the Python backend and infrastructure while leveraging AI-assisted development for the frontend.
-
-Codex was given the following instructions:
-- Build a modern and responsive Angular application.
-- Integrate the existing FastAPI endpoints.
-- Keep all frontend code strictly within the app/ directory.
-- Do not modify the backend, Docker configuration, or other services.
-- Submit all frontend changes through a dedicated GitHub Pull Request for review.
-
-<div style="text-align: center;">
-    <img src="assets/web_app.png" alt="Frontend Application" width="950", height="550"/>
-</div>
+| Component | Role | Stack |
+| --- | --- | --- |
+| [Web app](src/app/README.md) | Angular interface for files, jobs, the graph and chat sessions | Angular |
+| [Document Manager](src/services/doc_manager_service/README.md) | Scans files every 20 seconds, submits jobs and stores their status in MySQL | FastAPI, MySQL, Apscheduler |
+| [Parser](src/services/parser_service/README.md) | Three workers share one Redis queue. Each PDF goes to one Docling worker. | FastAPI, Redis, Docling, OpenRouter |
+| [Graph RAG](src/services/graph_rag_service/README.md) | Cognee ingests Markdown in batches of up to 25 files and writes the graph to Neo4j | FastAPI, Neo4j, Cognee |
+| [Agent](src/services/agent_service/README.md) | OpenCode runs chat sessions and starts a Python MCP server in the same container | FastAPI, OpenCode, FastMCP |
 
 ## Installation
-
-### Requirements
-The project is designed to run locally with Docker Desktop.
-
-Requirements are:
-- Git
-- Docker Desktop with Docker Compose.
-- (Optional) Kubernetes, enabled directly through Docker Desktop:
-
-<div align="center">
-  <img src="assets/k8s_docker.png" alt="Kubernetes configuration in Docker Desktop" width="950"/>
-</div>
 
 ### Running the Project (Locally with Docker Compose)
 
 <div style="text-align: center;">
-    <img src="assets/local_setup.png" alt="Local Setup" width="950", height="550"/>
+    <img src="assets/local_setup_2.png" alt="Local Setup" width="950", height="550"/>
 </div>
 
 1. **Clone the repository:**
@@ -106,9 +48,18 @@ Requirements are:
 
 3. **Create a `.env` file using `.env.example` as a template.**
 
-   Fill in the required values, including your VLM API key under `PARSING_MODEL_API_KEY`.
+   The local setup is configured for **OpenRouter**. Create an OpenRouter API key, then use it for the model-related variables below. The same key can be used for parsing, Graph RAG and the agent.
 
-   The current implementation uses **OpenRouter**. Support for other providers exposing an OpenAI-compatible API is planned.
+   | Service | Variable to set | Description |
+   | --- | --- | --- |
+   | MySQL | `MYSQL_ROOT_PASSWORD` | Choose a strong password for the local MySQL root account. |
+   | MySQL | `MYSQL_DATABASE` | Choose a database name, for example `intelligent_sharepoint`. |
+   | Parser | `PARSING_MODEL_API_KEY` | Your OpenRouter API key. The parser uses it to send PDF pages to its configured vision model. |
+   | Graph RAG | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_ENDPOINT`, `LLM_API_KEY` | Keep the provider as `custom`, the endpoint as `https://openrouter.ai/api/v1`, and the example model unless you choose another model available through OpenRouter. Set `LLM_API_KEY` to your OpenRouter key. |
+   | Graph RAG | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_API_KEY` | Keep the provider as `custom` and the example embedding model, or choose another compatible OpenRouter embedding model. Set `EMBEDDING_API_KEY` to your OpenRouter key. |
+   | Neo4j | `GRAPH_DATABASE_PROVIDER`, `GRAPH_DATABASE_URL`, `GRAPH_DATABASE_NAME`, `GRAPH_DATABASE_USERNAME` | Keep the template values for the local Compose setup: `neo4j`, `bolt://neo4j:7687`, `neo4j`, and `neo4j`. |
+   | Neo4j | `GRAPH_DATABASE_PASSWORD` | Choose a strong password. The Compose setup also uses this value to initialize Neo4j. |
+   | Agent | `AGENT_MODEL`, `AGENT_MODEL_API_KEY` | Keep the example model or choose another model available through OpenRouter. Set `AGENT_MODEL_API_KEY` to your OpenRouter key. |
 
 4. **Build and start the application:**
 
@@ -137,8 +88,6 @@ docker compose up -d
 ```
 
 Previously completed parsing results remain available, so unchanged documents do not need to be parsed again.
-
-> **Warning:** `docker compose down -v` deletes the named volumes, including the database and Redis data. Your local `data/` directory remains intact, but losing the database records can cause documents to be parsed again.
 
 ### Running the Project (Kubernetes Clusters)
 
@@ -482,5 +431,9 @@ The LoadBalancer exposes port `80` and forwards traffic to the Angular applicati
 
 Only clients matching the configured authorized IP range can access the application.
 
-This deployment is intended for development purposes. Production deployments should additionally implement HTTPS, application authentication, monitoring, and appropriate network security controls.
+This deployment is intended for prototyping purposes. Production deployments should additionally implement HTTPS, application authentication, monitoring, and appropriate network security controls.
+
+
+
+
 

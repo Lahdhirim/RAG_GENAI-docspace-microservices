@@ -90,7 +90,7 @@ Portfolio holdings should not be considered investment advice or a recommendatio
 | YTD             | 7.69%   | 7.85%          |
 | Since Inception | 111.89% | 112.13%        |
 
-The performance data quoted represents past performance and is no guarantee of future results. Investment return and principal value of an investment will fluctuate so that an investor's shares, when redeemed, may be worth more or less than their original cost. Current performance may be lower or higher than the performance data quoted. For the most recent month-end performance, please call 646-370-6016 or visit the Fund's website at [www.21shares.com](http://www.21shares.com/) .
+The performance data quoted represents past performance and is no guarantee of future results. Investment return and principal value of an investment will fluctuate so that an investor's shares, when redeemed, may be worth more or less than their original cost. Current performance may be lower or higher than the performance data quoted. For the most recent month-end performance, please call 646-370-6016 or visit the Fund's website at [www.21shares.com](http://www.21shares.com/).
 
 Investing involves risk, including the possible loss of principal. Shares of any ETF are bought and sold at market price (not NAV) and may trade at a discount or premium to NAV. Shares are not individually redeemable from the Fund and may only be acquired or redeemed from the fund in creation units. Brokerage commissions will reduce returns.
 
@@ -134,7 +134,7 @@ As sub-subadviser to the Funds, ARK Invest provides non-discretionary investment
 
 © 2025. 21Shares US LLC. No part of this material may be reproduced in any form, or referred to in any other publication, without written permission.
 
-Investors should consider the investment objectives, risks, charges and expenses carefully before investing. For a prospectus or summary prospectus with this and other information about the Fund, please call (646) 370-6016 or visit our website at [www.21Shares-funds.com](http://www.21shares-funds.com/) . Read the prospectus or summary prospectus carefully before investing.
+Investors should consider the investment objectives, risks, charges and expenses carefully before investing. For a prospectus or summary prospectus with this and other information about the Fund, please call (646) 370-6016 or visit our website at [www.21Shares-funds.com](http://www.21shares-funds.com/). Read the prospectus or summary prospectus carefully before investing.
 
 Bitcoin and Bitcoin Futures, are relatively new investments which have unique and substantial risks and which may be more volatile than other types of investments. The value of an investment in the Fund could decline significantly and without warning, including to zero. You may lose the full value of your investment within a single day. If you are not prepared to accept significant and unexpected changes in the value of the
 

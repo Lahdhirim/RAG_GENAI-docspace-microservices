@@ -36,12 +36,24 @@ import {
           ariaCurrentWhenActive="page"
           ><span aria-hidden="true">⇄</span> Parsing</a
         >
-        @for (item of upcoming; track item.label) {
-          <button disabled [attr.title]="item.label + ': coming soon'">
-            <span aria-hidden="true">{{ item.icon }}</span
-            >{{ item.label }}<small>Coming soon</small>
-          </button>
-        }
+        <a
+          routerLink="/graph-jobs"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">☷</span> Graph jobs</a
+        >
+        <a
+          routerLink="/graph"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">⚯</span> Graph</a
+        >
+        <a
+          routerLink="/agent"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">✧</span> AI agent</a
+        >
       </nav>
       <div class="sidebar-footer">
         <span class="status-dot"></span> Document platform<small
@@ -66,17 +78,16 @@ export class AppComponent {
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd) {
-        this.pageTitle.set(
-          event.urlAfterRedirects.split("?")[0] === "/parsing"
-            ? "Parsing"
-            : "Documents",
-        );
+        const path = event.urlAfterRedirects.split(/[?#]/)[0];
+        const titles: Record<string, string> = {
+          "/parsing": "Parsing",
+          "/agent": "AI agent",
+          "/graph": "Graph",
+          "/graph-jobs": "Graph jobs",
+        };
+        this.pageTitle.set(titles[path] ?? "Documents");
         globalThis.document.title = `Docspace · ${this.pageTitle()}`;
       }
     });
   }
-  readonly upcoming = [
-    { label: "OpenSearch search", icon: "⌕" },
-    { label: "AI agent", icon: "✧" },
-  ];
 }

@@ -105,9 +105,12 @@ def get_documents_query() -> list[Document]:
                     file_modified_at=row["file_modified_at"],
                     file_accessed_at=row["file_accessed_at"],
                     is_present=row["is_present"],
-                    submission_status=row["submission_status"],
-                    submission_error=row["submission_error"],
+                    parsing_submission_status=row["parsing_submission_status"],
+                    parsing_submission_error=row["parsing_submission_error"],
                     is_parsed=row["is_parsed"],
+                    graph_submission_status=row["graph_submission_status"],
+                    graph_submission_error=row["graph_submission_error"],
+                    is_ingested=row["is_ingested"],
                     created_at=row["created_at"],
                     updated_at=row["updated_at"],
                 )
@@ -138,9 +141,12 @@ def get_document_query(document_id: str) -> Document | None:
                 file_modified_at=row["file_modified_at"],
                 file_accessed_at=row["file_accessed_at"],
                 is_present=row["is_present"],
-                submission_status=row["submission_status"],
-                submission_error=row["submission_error"],
+                parsing_submission_status=row["parsing_submission_status"],
+                parsing_submission_error=row["parsing_submission_error"],
                 is_parsed=row["is_parsed"],
+                graph_submission_status=row["graph_submission_status"],
+                graph_submission_error=row["graph_submission_error"],
+                is_ingested=row["is_ingested"],
                 created_at=row["created_at"],
                 updated_at=row["updated_at"],
             )
@@ -156,12 +162,12 @@ def get_document_query(document_id: str) -> Document | None:
         raise
 
 
-##################################################### Jobs Queries ###############################################
+##################################################### Parsing Jobs Queries ###############################################
 def get_active_parsing_jobs() -> list[dict]:
     """Return the jobs that are still queued, running or in an unknown state."""
     try:
         cursor.execute(
-            "SELECT job_id, document_id, status FROM jobs WHERE status IN ('QUEUED', 'RUNNING', 'UNKNOWN')"
+            "SELECT job_id, document_id, status FROM parsing_jobs WHERE status IN ('QUEUED', 'RUNNING', 'UNKNOWN')"
         )
         rows = cursor.fetchall()
         jobs = []
@@ -186,12 +192,12 @@ def get_active_parsing_jobs() -> list[dict]:
         raise
 
 
-def update_job_status(job_id: str, job_data: dict) -> bool:
+def update_parsing_job_status(job_id: str, job_data: dict) -> bool:
     """Update an active job with new data and return whether a row was changed."""
     try:
         cursor.execute(
             """
-            UPDATE jobs
+            UPDATE parsing_jobs
             SET
                 status = %s,
                 started_at = COALESCE(%s, started_at),
@@ -223,7 +229,7 @@ def update_job_status(job_id: str, job_data: dict) -> bool:
 
     except Exception:
         logger.exception(
-            "[UPDATE JOB STATUS] Error updating job %s",
+            "[UPDATE PARSING JOBS STATUS] Error updating job %s",
             job_id,
         )
         connection.rollback()
@@ -237,14 +243,14 @@ def get_documents_to_parse() -> list[Document]:
                 SELECT *
                 FROM documents
                 WHERE is_parsed = FALSE
-                AND submission_status = 'NOT_SUBMITTED'
+                AND parsing_submission_status = 'NOT_SUBMITTED'
                 AND is_present = TRUE
                 AND content_hash IS NOT NULL
                 AND size_bytes > 0
                 AND NOT EXISTS (
                     SELECT 1
-                    FROM jobs
-                    WHERE jobs.document_id = documents.id
+                    FROM parsing_jobs
+                    WHERE parsing_jobs.document_id = documents.id
                 )
                 """)
         rows = cursor.fetchall()
@@ -262,8 +268,11 @@ def get_documents_to_parse() -> list[Document]:
                     file_modified_at=row["file_modified_at"],
                     file_accessed_at=row["file_accessed_at"],
                     is_present=row["is_present"],
-                    submission_status=row["submission_status"],
-                    submission_error=row["submission_error"],
+                    parsing_submission_status=row["parsing_submission_status"],
+                    parsing_submission_error=row["parsing_submission_error"],
+                    graph_submission_status=row["graph_submission_status"],
+                    graph_submission_error=row["graph_submission_error"],
+                    is_ingested=row["is_ingested"],
                     is_parsed=row["is_parsed"],
                     created_at=row["created_at"],
                     updated_at=row["updated_at"],
@@ -285,7 +294,7 @@ def insert_parsing_job(job_data: dict) -> None:
     try:
         cursor.execute(
             """
-            INSERT INTO jobs (
+            INSERT INTO parsing_jobs (
                 job_id,
                 document_id,
                 submitted_at,
@@ -323,8 +332,8 @@ def update_document_submission_status(
         cursor.execute(
             """
             UPDATE documents
-            SET submission_status = %s,
-                submission_error = %s
+            SET parsing_submission_status = %s,
+                parsing_submission_error = %s
             WHERE id = %s
             """,
             (submission_status, submission_error, document_id),
@@ -358,7 +367,7 @@ def get_parsing_statuses_query() -> list[tuple]:
                 j.execution_duration,
                 j.error,
                 j.silver_relative_path
-            FROM jobs j
+            FROM parsing_jobs j
             JOIN documents d ON d.id = j.document_id
             ORDER BY j.submitted_at DESC
         """)
@@ -383,7 +392,7 @@ def update_is_parsed_status() -> None:
             WHERE d.is_parsed = FALSE
               AND EXISTS (
                   SELECT 1
-                  FROM jobs j
+                  FROM parsing_jobs j
                   WHERE j.document_id = d.id
                     AND j.status = 'COMPLETED'
                     AND j.content IS NOT NULL
@@ -404,7 +413,7 @@ def update_is_parsed_status() -> None:
 def get_markdown_path_query(document_id: str, job_id: str | None = None) -> str | None:
     """Resolve a completed job's Markdown path without exposing arbitrary files."""
     sql = """
-        SELECT silver_relative_path FROM jobs
+        SELECT silver_relative_path FROM parsing_jobs
         WHERE document_id = %s AND status = 'COMPLETED'
           AND silver_relative_path IS NOT NULL
     """
@@ -419,5 +428,300 @@ def get_markdown_path_query(document_id: str, job_id: str | None = None) -> str 
         return row["silver_relative_path"] if row else None
     except Exception:
         logger.exception("[PREVIEW] Could not read Markdown path")
+        connection.rollback()
+        raise
+
+
+##################################################### Graph Jobs Queries ###############################################
+def get_graph_statuses_query() -> list[tuple]:
+    """Return all graph jobs joined with their document filename, newest first."""
+    try:
+        cursor.execute("""
+            SELECT
+                j.job_id,
+                j.document_id,
+                d.file_name,
+                j.job_status,
+                j.submitted_at,
+                j.started_at,
+                j.finished_at,
+                j.waiting_duration,
+                j.execution_duration,
+                j.error,
+                j.document_status
+            FROM graph_jobs j
+            JOIN documents d ON d.id = j.document_id
+            ORDER BY j.submitted_at DESC, j.job_id, j.document_id
+        """)
+
+        rows = cursor.fetchall()
+        logger.info(f"[GET GRAPH STATUSES] Fetched {len(rows)} graph jobs.")
+        return [tuple(row[column] for column in cursor.column_names) for row in rows]
+
+    except Exception as e:
+        logger.error(f"[GET GRAPH STATUSES] Error: {e}")
+        connection.rollback()
+        raise
+
+
+def get_active_graph_jobs() -> list[dict]:
+    """Return the jobs that are still queued, running or in an unknown state."""
+    try:
+        cursor.execute(
+            "SELECT DISTINCT job_id FROM graph_jobs WHERE job_status IN ('QUEUED', 'RUNNING', 'UNKNOWN')"
+        )
+        jobs = cursor.fetchall()
+        logger.info(f"[GET ACTIVE GRAPH JOBS] Fetched {len(jobs)} active graph jobs.")
+        return jobs
+
+    except Exception as e:
+        logger.error(f"[GET ACTIVE GRAPH JOBS] Error fetching active graph jobs: {e}")
+        connection.rollback()
+        raise
+
+
+def update_graph_job_status(job_id: str, job_data: dict) -> bool:
+    """Update an active job with new data and return whether a row was changed."""
+    documents = job_data.get("documents", {})
+
+    try:
+        # Expired Redis jobs no longer carry the list of documents.
+        if job_data["status"] == "NOT_FOUND":
+            cursor.execute(
+                """
+                UPDATE graph_jobs
+                SET job_status = 'NOT_FOUND', error = %s
+                WHERE job_id = %s AND job_status IN ('QUEUED', 'RUNNING', 'UNKNOWN')
+                """,
+                (job_data.get("error"), job_id),
+            )
+            updated = cursor.rowcount > 0
+            connection.commit()
+            return updated
+
+        cursor.executemany(
+            """
+            UPDATE graph_jobs
+            SET
+                job_status = %s,
+                document_status = %s,
+                started_at = COALESCE(%s, started_at),
+                finished_at = COALESCE(%s, finished_at),
+                waiting_duration = COALESCE(%s, waiting_duration),
+                execution_duration = COALESCE(%s, execution_duration),
+                error = COALESCE(%s, error)
+            WHERE job_id = %s
+              AND document_id = %s
+              AND job_status IN ('QUEUED', 'RUNNING', 'UNKNOWN')
+            """,
+            [
+                (
+                    job_data["status"],
+                    document["status"],
+                    job_data.get("started_at"),
+                    job_data.get("finished_at"),
+                    job_data.get("waiting_duration"),
+                    job_data.get("execution_duration"),
+                    job_data.get("error"),
+                    job_id,
+                    document_id,
+                )
+                for document_id, document in documents.items()
+            ],
+        )
+
+        updated = cursor.rowcount > 0
+        connection.commit()
+        return updated
+
+    except Exception:
+        logger.exception(
+            "[UPDATE GRAPH JOBS STATUS] Error updating job %s",
+            job_id,
+        )
+        connection.rollback()
+        raise
+
+
+def insert_graph_job(job_data: dict) -> None:
+    """Insert a newly submitted graph job for one document into the graph jobs table."""
+    try:
+        cursor.execute(
+            """
+            INSERT INTO graph_jobs (
+                job_id,
+                document_id,
+                document_status,
+                submitted_at,
+                job_status
+            )
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (
+                job_data["job_id"],
+                job_data["document_id"],
+                job_data["document_status"],
+                job_data["submitted_at"],
+                job_data["status"],
+            ),
+        )
+        connection.commit()
+        logger.info(f"[INSERT GRAPH JOB] Successfully inserted graph job: {job_data}")
+
+    except Exception:
+        logger.error(f"[INSERT GRAPH JOB] Error inserting graph job: {job_data}")
+        connection.rollback()
+        raise
+
+
+def update_document_graph_submission_status(
+    document_id: str,
+    submission_status: str,
+    submission_error: str | None,
+) -> None:
+    """Update the graph submission status and error of a document."""
+    try:
+        cursor.execute(
+            """
+            UPDATE documents
+            SET graph_submission_status = %s,
+                graph_submission_error = %s
+            WHERE id = %s
+            """,
+            (submission_status, submission_error, document_id),
+        )
+        connection.commit()
+        logger.info(
+            f"[UPDATE DOCUMENT GRAPH SUBMISSION STATUS] Successfully updated graph submission status for document: {document_id}"
+        )
+
+    except Exception:
+        logger.error(
+            f"[UPDATE DOCUMENT GRAPH SUBMISSION STATUS] Error updating graph submission status for document: {document_id}"
+        )
+        connection.rollback()
+        raise
+
+
+def update_ingestion_status(document_id: str) -> bool:
+    """Update the ingestion status of a document to 'INGESTED'."""
+    try:
+        cursor.execute(
+            """
+            UPDATE documents
+            SET is_ingested = TRUE
+            WHERE id = %s
+            """,
+            (document_id,),
+        )
+        updated = cursor.rowcount > 0
+        connection.commit()
+        return updated
+
+    except Exception:
+        logger.exception(
+            "[UPDATE INGESTION STATUS] Error updating ingestion status for document %s",
+            document_id,
+        )
+        connection.rollback()
+        raise
+
+
+def get_documents_to_ingest(batch_size: int = 25) -> list[Document]:
+    """Return up to batch_size documents when a batch is ready or parsing is finished."""
+    try:
+        cursor.execute(
+            """
+            WITH eligible_documents AS (
+                SELECT d.*, p.silver_relative_path
+                FROM documents d
+                INNER JOIN parsing_jobs p ON p.document_id = d.id
+                WHERE d.is_ingested = FALSE
+                AND d.graph_submission_status = 'NOT_SUBMITTED'
+                AND d.is_present = TRUE
+                AND d.is_parsed = TRUE
+                AND p.status = 'COMPLETED'
+                AND p.silver_relative_path IS NOT NULL
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM graph_jobs g
+                    WHERE g.document_id = d.id
+                )
+                ORDER BY d.created_at, d.id
+                LIMIT %s
+            )
+            SELECT *
+            FROM eligible_documents
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM graph_jobs
+                WHERE job_status IN ('QUEUED', 'RUNNING')
+            )
+            AND (
+                (SELECT COUNT(*) FROM eligible_documents) = %s
+                OR (
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM parsing_jobs
+                        WHERE status IN ('QUEUED', 'RUNNING')
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM documents d
+                        WHERE d.is_parsed = FALSE
+                        AND d.parsing_submission_status = 'NOT_SUBMITTED'
+                        AND d.is_present = TRUE
+                        AND d.content_hash IS NOT NULL
+                        AND d.size_bytes > 0
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM parsing_jobs p
+                            WHERE p.document_id = d.id
+                        )
+                    )
+                )
+            )
+            ORDER BY created_at, id
+        """,
+            (batch_size, batch_size),
+        )
+
+        rows = cursor.fetchall()
+        documents = []
+
+        for row in rows:
+            documents.append(
+                Document(
+                    id=row["id"],
+                    relative_path=row["relative_path"],
+                    silver_relative_path=row["silver_relative_path"],
+                    filename=row["file_name"],
+                    extension=row["extension"],
+                    content_hash=row["content_hash"],
+                    size_bytes=row["size_bytes"],
+                    file_created_at=row["file_created_at"],
+                    file_modified_at=row["file_modified_at"],
+                    file_accessed_at=row["file_accessed_at"],
+                    is_present=row["is_present"],
+                    parsing_submission_status=row["parsing_submission_status"],
+                    parsing_submission_error=row["parsing_submission_error"],
+                    is_parsed=row["is_parsed"],
+                    graph_submission_status=row["graph_submission_status"],
+                    graph_submission_error=row["graph_submission_error"],
+                    is_ingested=row["is_ingested"],
+                    created_at=row["created_at"],
+                    updated_at=row["updated_at"],
+                )
+            )
+
+        logger.info(
+            f"[GET DOCUMENTS TO INGEST] Fetched {len(documents)} documents to ingest."
+        )
+        return documents
+
+    except Exception as e:
+        logger.error(
+            f"[GET DOCUMENTS TO INGEST] Error fetching documents to ingest: {e}"
+        )
         connection.rollback()
         raise

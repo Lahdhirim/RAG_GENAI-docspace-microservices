@@ -14,7 +14,7 @@ BIS Bulletins are written by staff members of the Bank for International Settlem
 
 The editor of the BIS Bulletin series is Hyun Song Shin.
 
-This publication is available on the BIS website ( [www.bis.org)](http://www.bis.org%29/) .
+This publication is available on the BIS website ([www.bis.org)](http://www.bis.org%29/).
 
 © Bank for International Settlements 2023. All rights reserved. Brief excerpts may be reproduced or translated provided the source is stated.
 
@@ -39,7 +39,7 @@ The simplest form of oracle is a single entity that is trusted to collect, recor
 
 The obvious solution of increased regulation and supervision runs counter to the decentralisation ethos underpinning crypto DeFi. For this and related reasons, there is little clarity on legal recourse if a smart contract were triggered by false information (BIS (2022)), especially in jurisdictions where crypto activities are not regulated or forbidden.
 
-1. An oracle (from the Latin *oraculum* ) is traditionally a person who offers wise and insightful advice or makes prophetic predictions about the future.
+1. An oracle (from the Latin *oraculum*) is traditionally a person who offers wise and insightful advice or makes prophetic predictions about the future.
 2. A malicious actor manipulated (upward) the price of the Dai stablecoin momentarily. This was enough to trigger the liquidation of loan contracts that were undercollateralised due to this price manipulation.
 3. Numerous other instances of oracle manipulations are reported in various sources, including academic studies (Mackinga et al (2023)).
 
@@ -103,19 +103,19 @@ Third, the terms of smart contracts and the data inputs they reference on the bl
 
 The oracle problem highlights two main shortcomings of decentralisation, one operational and one related to trust and governance.
 
-In the **operational realm** , addressing the oracle problem through full decentralisation involves developing robust mechanisms to verify and validate data obtained from oracles, implementing reputation systems for oracles, utilising multiple oracles for redundancy and cross-verification, and exploring innovative approaches to enhance the reliability of real-world data incorporated into blockchain systems.
+In the **operational realm**, addressing the oracle problem through full decentralisation involves developing robust mechanisms to verify and validate data obtained from oracles, implementing reputation systems for oracles, utilising multiple oracles for redundancy and cross-verification, and exploring innovative approaches to enhance the reliability of real-world data incorporated into blockchain systems.
 
-Solutions addressing the oracle problem that maintain a high degree of decentralisation often come with trade-offs in terms of transaction efficiency and scalability when compared with more centralised alternatives. For example, *decentralised oracle networks* distribute the oracle function across multiple independent nodes, diminishing the need for a single trusted party. However, this approach adds layers of complexity to existing consensus mechanisms, resulting in reduced transaction efficiency. This challenge of balancing scalability and efficiency is not new to oracles. *Layer 2 protocols* , such as state channels and sidechains, have been introduced to enable faster off-chain computation and data processing. By moving certain operations away from the primary blockchain, these layer 2 solutions tilt towards centralisation to achieve greater efficiency, highlighting the inherent trade-off between decentralisation and system performance.
+Solutions addressing the oracle problem that maintain a high degree of decentralisation often come with trade-offs in terms of transaction efficiency and scalability when compared with more centralised alternatives. For example, *decentralised oracle networks* distribute the oracle function across multiple independent nodes, diminishing the need for a single trusted party. However, this approach adds layers of complexity to existing consensus mechanisms, resulting in reduced transaction efficiency. This challenge of balancing scalability and efficiency is not new to oracles. *Layer 2 protocols*, such as state channels and sidechains, have been introduced to enable faster off-chain computation and data processing. By moving certain operations away from the primary blockchain, these layer 2 solutions tilt towards centralisation to achieve greater efficiency, highlighting the inherent trade-off between decentralisation and system performance.
 
-However, these technological solutions still do not fully address the shortcomings of decentralisation related to **institutional trust and governance** . To clarify this concept, it is useful to differentiate between two types of trust: trust in competence and trust in intentions (Nooteboom (2007)). Trust in competence relates to people’s capacity to implement a particular domain of expertise, whereas trust in intentions
+However, these technological solutions still do not fully address the shortcomings of decentralisation related to **institutional trust and governance**. To clarify this concept, it is useful to differentiate between two types of trust: trust in competence and trust in intentions (Nooteboom (2007)). Trust in competence relates to people’s capacity to implement a particular domain of expertise, whereas trust in intentions
 
 ⁵ For a discussion on dispute resolution and arbitration outside the legal system, see Ast and Deffains (2020). On the specific case of decentralised dispute resolution services (DDRS), see Sims (2021).
 
 relates to whether individuals or institutions are fair and ethical. A well functioning governance structure requires both trust in competence and trust in intentions.
 
-Decentralised consensus protocols, the governance structure at the core of DeFi, can technically ensure **trust in competence** , though with some limits. Within DeFi, these consensus protocols determine the validation and approval of transactions. This validation is governed by a set of rules established by a governance structure. This structure grants voting rights to holders of governance tokens that are distributed through various mechanisms, including contributions to the protocol or staking. Although there are varying degrees of decentralisation and influence in the governance process that determine changes to protocols, the goal of consensus protocols is to ensure that rules are applied equally by any validator. Validators implement the domain of expertise defined by DeFi’s governance structure, therefore suggesting that trust in competence exists.
+Decentralised consensus protocols, the governance structure at the core of DeFi, can technically ensure **trust in competence**, though with some limits. Within DeFi, these consensus protocols determine the validation and approval of transactions. This validation is governed by a set of rules established by a governance structure. This structure grants voting rights to holders of governance tokens that are distributed through various mechanisms, including contributions to the protocol or staking. Although there are varying degrees of decentralisation and influence in the governance process that determine changes to protocols, the goal of consensus protocols is to ensure that rules are applied equally by any validator. Validators implement the domain of expertise defined by DeFi’s governance structure, therefore suggesting that trust in competence exists.
 
-**Trust in intentions** , on the other hand, encompasses a broader concept that cannot be fully captured by consensus protocols and that can only be provided by a more complex governance structure that ensures fair and ethical outcomes. For example, DeFi consensus-based decision-making can lead to irreversible transactions, even in cases of malpractice. This irreversibility is determined by the rules agreed upon by a few governance token holders, rather than the entire society. It represents a system where a select few rule over the finality of transactions for the many, which deviates from the broader, inclusive application of the rules. This is not to say that traditional systems are always flawless, fair and ethical. However, they are built on the assumption that fairness and ethics can be pursued – a bedrock of trust in competence and intentions.
+**Trust in intentions**, on the other hand, encompasses a broader concept that cannot be fully captured by consensus protocols and that can only be provided by a more complex governance structure that ensures fair and ethical outcomes. For example, DeFi consensus-based decision-making can lead to irreversible transactions, even in cases of malpractice. This irreversibility is determined by the rules agreed upon by a few governance token holders, rather than the entire society. It represents a system where a select few rule over the finality of transactions for the many, which deviates from the broader, inclusive application of the rules. This is not to say that traditional systems are always flawless, fair and ethical. However, they are built on the assumption that fairness and ethics can be pursued – a bedrock of trust in competence and intentions.
 
 DeFi may evolve to include extensive governance rules and well defined smart contracts, but due to the unknown nature of all states of the world, it is not feasible to predict and encode all rules of engagement in computer code (see Wilkins (2022)). Even if such an ambitious task were accomplished, the absence of accountability in DeFi could result in undesirable outcomes for society, potentially leading to financial instability, regulatory challenges and the erosion of trust in decentralised systems.
 
@@ -127,66 +127,66 @@ BIS Bulletin 5
 
 References
 
-Adler, J, R Berryhill, A Veneris, Z Poulos, N Veira and A Kastania (2018): “Astraea: a decentralized blockchain oracle”, *IEEE* , pp 1145–1152.
+Adler, J, R Berryhill, A Veneris, Z Poulos, N Veira and A Kastania (2018): “Astraea: a decentralized blockchain oracle”, *IEEE*, pp 1145–1152.
 
-Ast, F and B Deffains (2020): “When online dispute resolution meets blockchain: The birth of decentralized justice”, *Stanford Journal of Blockchain Law &amp; Policy* , vol 4, no 1.
+Ast, F and B Deffains (2020): “When online dispute resolution meets blockchain: The birth of decentralized justice”, *Stanford Journal of Blockchain Law &amp; Policy*, vol 4, no 1.
 
-Bank for International Settlements (BIS) (2022): “The future monetary system”, *Annual Economic Report 2022* , June, Chapter III.
+Bank for International Settlements (BIS) (2022): “The future monetary system”, *Annual Economic Report 2022*, June, Chapter III.
 
-——— (2023): “Blueprint for the future monetary system: improving the old, enabling the new”, *Annual Economic Report 2023* , June, Chapter III.
+——— (2023): “Blueprint for the future monetary system: improving the old, enabling the new”, *Annual Economic Report 2023*, June, Chapter III.
 
 Carstens, A (2023): “The value of trust”, speech award ceremony for the King of Spain Prize in Economics, Madrid, 6 March.
 
 Chainalysis Team (2023): “Oracle manipulation attacks rising: a unique concern for DeFi”, 7 March.
 
-Chipolina, S (2020): “Oracle exploit sees $89 million liquidated on compound”, *Decrypt* , 26 November.
+Chipolina, S (2020): “Oracle exploit sees $89 million liquidated on compound”, *Decrypt*, 26 November.
 
-Doerr, S, J Frost, G Cornelli and L Gambacorta (2023): “Crypto shocks and retail losses”, *BIS Bulletin* , no 69, February.
+Doerr, S, J Frost, G Cornelli and L Gambacorta (2023): “Crypto shocks and retail losses”, *BIS Bulletin*, no 69, February.
 
-Egberts, A (2017): “The oracle problem – an analysis of how blockchain oracles undermine the advantages of decentralized ledger systems”, *SSRN Working Paper* , dx.doi.org/10.2139/ssrn.3382343.
+Egberts, A (2017): “The oracle problem – an analysis of how blockchain oracles undermine the advantages of decentralized ledger systems”, *SSRN Working Paper*, dx.doi.org/10.2139/ssrn.3382343.
 
-Garratt, R, and C Monnet (2023): “An impossibility theorem on truth-telling in fully decentralized systems”, *BIS Working Papers* , no 1117, August.
+Garratt, R, and C Monnet (2023): “An impossibility theorem on truth-telling in fully decentralized systems”, *BIS Working Papers*, no 1117, August.
 
-Mackinga, T, T Nadahalli and R Wattenhofer (2023): “TWAP oracle attacks: easier done than said?”, *Cryptology ePrint Archive* , paper 2022/445.
+Mackinga, T, T Nadahalli and R Wattenhofer (2023): “TWAP oracle attacks: easier done than said?”, *Cryptology ePrint Archive*, paper 2022/445.
 
-Nooteboom, B (2007): “Social capital, institutions and trust”, *Review of Social Economy* , vol 65, no 1, pp 29–53.
+Nooteboom, B (2007): “Social capital, institutions and trust”, *Review of Social Economy*, vol 65, no 1, pp 29–53.
 
-Sims, A (2021): “Decentralised autonomous organisations: governance, dispute resolution and regulation”, *SSRN Working Paper* , dx.doi.org/10.2139/ssrn.3971228.
+Sims, A (2021): “Decentralised autonomous organisations: governance, dispute resolution and regulation”, *SSRN Working Paper*, dx.doi.org/10.2139/ssrn.3971228.
 
-Strimling, S and E Talley (2014): “Who put the ‘lie’ in LIBOR (and who should take it out)?” *Civil LIBOR litigation in the US* . *Law and Financial Markets Review* , vol 8, no 2, pp 145–54.
+Strimling, S and E Talley (2014): “Who put the ‘lie’ in LIBOR (and who should take it out)?” *Civil LIBOR litigation in the US*. *Law and Financial Markets Review*, vol 8, no 2, pp 145–54.
 
 Wilkins, C (2022): “Governance of ‘decentralised finance’: Get up, stand up!”, speech at UCL Centre for Blockchain Technologies, 19 October.
 
 Previous issues in this series
 
-No 75 Disinflation milestones Benoit Mojón, Gabriela Nodari and Stefano Siviero 19 May 2023
+No 75 Disinflation milestones Benoit Mojón, Gabriela Nodari and Stefano Siviero
 
-No 74 The changing nexus between commodity prices and the dollar: causes and implications Boris Hofmann, Deniz Igan and Daniel Rees 13 April 2023
+No 74 The changing nexus between commodity prices and the dollar: causes and implications Boris Hofmann, Deniz Igan and Daniel Rees
 
-No 73 Stablecoins versus tokenised deposits: implications for the singleness of money Rodney Garratt and Hyun Song Shin 11 April 2023
+No 73 Stablecoins versus tokenised deposits: implications for the singleness of money Rodney Garratt and Hyun Song Shin
 
-No 72 The tokenisation continuum Iñaki Aldasoro, Sebastian Doerr, Leonardo Gambacorta, Rodney Garratt and Priscilla Koo Wilkens 11 April 2023
+No 72 The tokenisation continuum Iñaki Aldasoro, Sebastian Doerr, Leonardo Gambacorta, Rodney Garratt and Priscilla Koo Wilkens
 
-No 71 Fiscal and monetary policy in emerging markets: what are the risks and policy trade-offs? Ana Aguilar, Carlos Cantú and Rafael Guerra 29 March 2023
+No 71 Fiscal and monetary policy in emerging markets: what are the risks and policy trade-offs? Ana Aguilar, Carlos Cantú and Rafael Guerra
 
-No 70 Private debt, monetary policy tightening and aggregate demand Miguel Ampudia, Fiorella De Fiore, Enisse Kharroubi and Cristina Manea 24 February 2023
+No 70 Private debt, monetary policy tightening and aggregate demand Miguel Ampudia, Fiorella De Fiore, Enisse Kharroubi and Cristina Manea
 
-No 69 Crypto shocks and retail losses Giulio Cornelli, Sebastian Doerr, Jon Frost and Leonardo Gambacorta 20 February 2023
+No 69 Crypto shocks and retail losses Giulio Cornelli, Sebastian Doerr, Jon Frost and Leonardo Gambacorta
 
-No 68 Why are central banks reporting losses? Does it matter? Sarah Bell, Michael Chui, Tamara Gomes, Paul Moser-Boehm and Albert Pierres Tejada 7 February 2023
+No 68 Why are central banks reporting losses? Does it matter? Sarah Bell, Michael Chui, Tamara Gomes, Paul Moser-Boehm and Albert Pierres Tejada
 
-No 67 Does money growth help explain the recent inflation surge? Claudio Borio, Boris Hofmann and Egon Zakrajšek 26 January 2023
+No 67 Does money growth help explain the recent inflation surge? Claudio Borio, Boris Hofmann and Egon Zakrajšek
 
-No 66 Addressing the risks in crypto: laying out the options Matteo Aquilina, Jon Frost and Andreas Schrimpf 12 January 2023
+No 66 Addressing the risks in crypto: laying out the options Matteo Aquilina, Jon Frost and Andreas Schrimpf
 
-No 65 London as a financial centre since Brexit: evidence from the 2022 BIS Triennial Survey Jakub Demski, Robert N McCauley and Patrick McGuire 16 December 2022
+No 65 London as a financial centre since Brexit: evidence from the 2022 BIS Triennial Survey Jakub Demski, Robert N McCauley and Patrick McGuire
 
-No 64 Energy markets: shock, economic fallout and policy response Fernando Avalos, Adam Cap, Deniz Igan, Enisse Kharroubi and Gabriela Nodari 13 December 2022
+No 64 Energy markets: shock, economic fallout and policy response Fernando Avalos, Adam Cap, Deniz Igan, Enisse Kharroubi and Gabriela Nodari
 
-No 63 "Front-loading" monetary tightening: pros and cons Paolo Cavallino, Giulio Cornelli, Peter Hör Dahl and Egon Zakrajšek 9 December 2022
+No 63 "Front-loading" monetary tightening: pros and cons Paolo Cavallino, Giulio Cornelli, Peter Hör Dahl and Egon Zakrajšek
 
-No 62 Global exchange rate adjustments: drivers, impacts and policy implications Boris Hofmann, Aaron Mehrotra and Damiano Sandri 1 November 2022
+No 62 Global exchange rate adjustments: drivers, impacts and policy implications Boris Hofmann, Aaron Mehrotra and Damiano Sandri
 
-All issues are available on our website [www.bis.org](http://www.bis.org/) .
+All issues are available on our website [www.bis.org](http://www.bis.org/).
 
 BIS Bulletin 7

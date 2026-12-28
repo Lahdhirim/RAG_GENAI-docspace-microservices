@@ -10,43 +10,43 @@ The iShares Bitcoin Trust ETF is not an investment company registered under the 
 
 ## KEY FACTS
 
-- **Asset Class** : Digital Assets
-- **Benchmark** : CME CF Bitcoin Reference Rate - New York Variant
-- **Fund Launch Date** : 01/05/2024
-- **Distribution Frequency** : None
-- **CUSIP** : 46438F101
-- **Shares Outstanding** : 1,414,960,000
-- **Exchange** : NASDAQ
+- **Asset Class**: Digital Assets
+- **Benchmark**: CME CF Bitcoin Reference Rate - New York Variant
+- **Fund Launch Date**: 01/05/2024
+- **Distribution Frequency**: None
+- **CUSIP**: 46438F101
+- **Shares Outstanding**: 1,414,960,000
+- **Exchange**: NASDAQ
 
 ## GROWTH OF HYPOTHETICAL $10,000 SINCE INCEPTION
 
-- **Basket Bitcoin Amount** : 22.64
-- **Indicative Basket Bitcoin Amount** : 22.64
-- **Basket Amount** : $1,895,755.84
-- **Net Assets of Fund (M)** : $67,060.47
+- **Basket Bitcoin Amount**: 22.64
+- **Indicative Basket Bitcoin Amount**: 22.64
+- **Basket Amount**: $1,895,755.84
+- **Net Assets of Fund (M)**: $67,060.47
 
-## FEES AND EXPENSES BREAKDOWN
+### FEES AND EXPENSES BREAKDOWN
 
-- **Sponsor Fee** : 0.25%
+- **Sponsor Fee**: 0.25%
 
-## FUND CHARACTERISTICS
+### FUND CHARACTERISTICS
 
-- **Equity Beta (3y)** : -
-- **Benchmark Level** : 83,721.81 USD
-- **Standard Deviation (3y)** : -
-- **Number of Holdings** : 1
+- **Equity Beta (3y)**: -
+- **Benchmark Level**: 83,721.81 USD
+- **Standard Deviation (3y)**: -
+- **Number of Holdings**: 1
 
-## TOP HOLDINGS (%)
+### TOP HOLDINGS (%)
 
-- **BITCOIN** : 100.00%
-- **USD CASH** : 0.00%
-- **Total of Portfolio** : 100.00%
+- **BITCOIN**: 100.00%
+- **USD CASH**: 0.00%
+- **Total of Portfolio**: 100.00%
 
 *Holdings are subject to change.*
 
 ## CALENDAR YEAR PERFORMANCE (%)
 
-|                  | 2021   | 2022   | 2023   | 2024   |   2025 |
+| Year             | 2021   | 2022   | 2023   | 2024   |   2025 |
 |------------------|--------|--------|--------|--------|--------|
 | **NAV**          | -      | -      | -      | -      |  -7.08 |
 | **Market Price** | -      | -      | -      | -      |  -6.41 |
@@ -54,17 +54,17 @@ The iShares Bitcoin Trust ETF is not an investment company registered under the 
 
 ## ANNUALIZED PERFORMANCE (%)
 
-|                  |     1y | 3y   | 5y   | 10y   |   Since Inception |
+| Period           |     1y | 3y   | 5y   | 10y   |   Since Inception |
 |------------------|--------|------|------|-------|-------------------|
 | **NAV**          | -26.80 | -    | -    | -     |             26.42 |
 | **Market Price** | -27.17 | -    | -    | -     |             26.37 |
 | **Benchmark**    | -26.61 | -    | -    | -     |             26.72 |
 
-*The performance quoted represents past performance and does not guarantee future results. Investment return and principal value of an investment will fluctuate so that an investor's shares, when sold or redeemed, may be worth more or less than the original cost. Current performance may be lower or higher than the performance quoted. Performance data current to the most recent month end may be obtained by visiting*
+*The performance quoted represents past performance and does not guarantee future results. Investment return and principal value of an investment will fluctuate so that an investor's shares, when sold or redeemed, may be worth more or less than the original cost. Current performance may be lower or higher than the performance quoted. Performance data current to the most recent month end may be obtained by visiting* 
 
 [*www.iShares.com*](http://www.ishares.com/)
 
-*or*
+ *or* 
 
 [*www.blackrock.com.*](http://www.blackrock.com./)
 
@@ -98,7 +98,7 @@ The iShares Bitcoin Trust ETF is not an investment company registered under the 
 
 **Source:** BlackRock, unless otherwise noted.
 
-The iShares Bitcoin Trust ETF (the "Trust") has filed a registration statement (including a prospectus) with the SEC for the offering to which this communication relates. Before you invest, you should read the prospectus and other documents the Trust has filed with the SEC for more complete information about the issuer and this offering. You may get these documents for free by visiting [www.iShares.com](http://www.ishares.com/) or EDGAR on the SEC website at [www.sec.gov](http://www.sec.gov/) . Alternatively, the Trust will arrange to send you the prospectus if you request it by calling toll-free 1-800-474-2737.
+The iShares Bitcoin Trust ETF (the "Trust") has filed a registration statement (including a prospectus) with the SEC for the offering to which this communication relates. Before you invest, you should read the prospectus and other documents the Trust has filed with the SEC for more complete information about the issuer and this offering. You may get these documents for free by visiting [www.iShares.com](http://www.ishares.com/) or EDGAR on the SEC website at [www.sec.gov](http://www.sec.gov/). Alternatively, the Trust will arrange to send you the prospectus if you request it by calling toll-free 1-800-474-2737.
 
 Investing involves a high degree of risk, including possible loss of principal. An investment in the Trust is not suitable for all investors, may be deemed speculative and is not intended as a complete investment program. An investment in Shares should be considered only by persons who can bear the risk of total loss associated with an investment in the Trust.
 
@@ -122,7 +122,8 @@ Diversification may not protect against market risk or loss of principal. Shares
 
 For US: 1-800-474-2737 • ISHARES.COM
 
-5365807 4969899
+5365807  
+4969899
 
 IMPORTANT INFORMATION:
 

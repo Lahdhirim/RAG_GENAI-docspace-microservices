@@ -1,6 +1,8 @@
 document_manager:
   data_dir: /app/data
   parser_service_url: http://parsing_api:8001
+  graph_service_url: http://graph_api:8002
+  graph_ingestion_batch_size: 25
   mysql:
     host: db
     port: 3306
@@ -12,3 +14,22 @@ document_manager:
 parser:
   data_dir: /app/data
   redis_url: redis://redis:6379/0
+
+graph_rag:
+  redis_url: redis://redis:6379/1
+
+agent:
+  graph_service_url: http://graph_api:8002
+  mysql:
+    host: db
+    port: 3306
+    pool_size: 10
+    user: root
+    password: "${MYSQL_ROOT_PASSWORD}"
+    database: "${MYSQL_DATABASE}"
+    autocommit: true
+  
+  Neo4j:
+    uri: "${GRAPH_DATABASE_URL}"
+    user: "${GRAPH_DATABASE_USERNAME}"
+    password: "${GRAPH_DATABASE_PASSWORD}"

@@ -5,7 +5,7 @@ import redis
 from fastapi import FastAPI
 from pydantic import BaseModel
 from rq import Queue
-from utils.job_status import JobStatus
+from utils.job_status import JobStatus, status_mapping
 from utils.logger import create_logger
 
 from config import DATA_DIR, REDIS_URL
@@ -160,16 +160,6 @@ def get_job_status(job_id: str) -> JobResponse:
 
     # Get job status
     rq_status = job.get_status(refresh=True)
-    status_mapping = {
-        "queued": JobStatus.QUEUED,
-        "deferred": JobStatus.QUEUED,
-        "scheduled": JobStatus.QUEUED,
-        "started": JobStatus.RUNNING,
-        "finished": JobStatus.COMPLETED,
-        "failed": JobStatus.FAILED,
-        "stopped": JobStatus.FAILED,
-        "canceled": JobStatus.FAILED,
-    }
     job_status = status_mapping.get(rq_status, JobStatus.NOT_STARTED)
     logger.info(
         "[PARSER SERVICE GET JOB STATUS] Job with ID %s has status %s.",

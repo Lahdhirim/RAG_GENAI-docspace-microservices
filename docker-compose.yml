@@ -29,11 +29,15 @@ services:
     build:
       context: .
       dockerfile: src/services/doc_manager_service/Dockerfile
+    image: docspace-doc-manager
+    pull_policy: never
     restart: always
     ports:
       - "8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      graph_api:
         condition: service_healthy
     command: ["sh", "-c", "python -m database.tables && exec uvicorn app:app --host 0.0.0.0 --port 8000"]
     env_file:
@@ -42,15 +46,18 @@ services:
       - ./data:/app/data
 
   doc_manager_worker:
-    build:
-      context: .
-      dockerfile: src/services/doc_manager_service/Dockerfile
+    image: docspace-doc-manager
+    pull_policy: never
     restart: always
     command: ["python", "worker.py"]
     depends_on:
+      doc-manager-api:
+        condition: service_started
       db:
         condition: service_healthy
       parsing_api:
+        condition: service_started
+      graph_api:
         condition: service_started
     env_file:
       - ./.env
@@ -97,6 +104,98 @@ services:
         condition: service_healthy
     volumes:
       - ./data:/app/data
+    
+  neo4j:
+    image: neo4j:5.26.33
+    restart: always
+    environment:
+      - NEO4J_AUTH=neo4j/$GRAPH_DATABASE_PASSWORD
+      - NEO4J_PLUGINS=["apoc", "graph-data-science"]
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*,gds.*
+      - NEO4J_dbms_security_procedures_allowlist=apoc.*,gds.*
+    ports:
+      - "7687:7687" # Bolt
+      - "7474:7474" # HTTP
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/7474' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    volumes:
+      - neo4j-data:/data
+      - neo4j_logs:/logs
+  
+  graph_api:
+    build:
+      context: .
+      dockerfile: src/services/graph_rag_service/Dockerfile
+    image: docspace-graph
+    pull_policy: never
+    restart: always
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      redis:
+          condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8002"]
+    env_file:
+      - ./.env
+    environment:
+      - SYSTEM_ROOT_DIRECTORY=/app/cognee/system
+      - DATA_ROOT_DIRECTORY=/app/cognee/data
+    volumes:
+      - ./data:/app/data
+      - cognee-data:/app/cognee
+
+  graph_worker:
+    image: docspace-graph
+    pull_policy: never
+    restart: always
+    command: ["python", "worker.py"]
+    depends_on:
+      graph_api:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    env_file:
+      - ./.env
+    environment:
+      - SYSTEM_ROOT_DIRECTORY=/app/cognee/system
+      - DATA_ROOT_DIRECTORY=/app/cognee/data
+    volumes:
+      - ./data:/app/data
+      - cognee-data:/app/cognee
+  
+  agent_service:
+    build:
+      context: .
+      dockerfile: src/services/agent_service/Dockerfile
+    restart: always
+    env_file:
+      - ./.env
+    depends_on:
+      db:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      graph_api:
+        condition: service_healthy
+    ports:
+      - "4096:4096"
+    volumes:
+      - ./data:/app/data:ro
+      - opencode_data:/root/.local/share/opencode
 
   web_app:
     build:
@@ -112,3 +211,7 @@ services:
 volumes:
   db-data:
   redis-data:
+  neo4j-data:
+  neo4j_logs:
+  opencode_data:
+  cognee-data:

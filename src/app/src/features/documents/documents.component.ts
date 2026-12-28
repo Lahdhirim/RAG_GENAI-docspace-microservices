@@ -68,7 +68,7 @@ export class DocumentsComponent {
             d.is_present === (this.presence() === "present")) &&
           (this.type() === "all" || d.extension === this.type()) &&
           (this.submission() === "all" ||
-            d.submission_status === this.submission()),
+            d.parsing_submission_status === this.submission()),
       )
       .sort((a, b) => {
         if (this.sort() === "size")

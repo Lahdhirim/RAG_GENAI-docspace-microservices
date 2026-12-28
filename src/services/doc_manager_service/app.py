@@ -5,6 +5,7 @@ from typing import Literal
 from database.queries import (
     get_document_query,
     get_documents_query,
+    get_graph_statuses_query,
     get_markdown_path_query,
     get_parsing_statuses_query,
 )
@@ -44,6 +45,14 @@ def parsing_statuses():
     with database_lock:
         parsing_statuses = get_parsing_statuses_query()
     return {"statuses": parsing_statuses}
+
+
+@app.get("/graph_statuses")
+def graph_statuses():
+    """Return all graph jobs with their document filename."""
+    with database_lock:
+        graph_statuses = get_graph_statuses_query()
+    return {"statuses": graph_statuses}
 
 
 MAX_PREVIEW_BYTES = 50 * 1024 * 1024
