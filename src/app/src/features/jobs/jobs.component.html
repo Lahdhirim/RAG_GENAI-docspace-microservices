@@ -67,9 +67,7 @@
         {{ kind }} jobs
         <span class="count">{{ loaded() ? scoped().length : "—" }}</span>
       </h2>
-      <p>
-        Newest submissions first. Refresh to retrieve the latest recorded state.
-      </p>
+      <p>Newest submissions first. Statuses refresh every 10 seconds.</p>
     </div>
     <span class="read-only">Read-only</span>
   </div>
@@ -91,13 +89,13 @@
       </select></label
     >
   </div>
-  @if (loading()) {
+  @if (loading() && !loaded()) {
     <div class="state" role="status">
       <span class="loader" aria-hidden="true"></span>
       <h3>Loading {{ kind.toLowerCase() }} jobs</h3>
       <p>Fetching job history from Document Manager…</p>
     </div>
-  } @else if (error()) {
+  } @else if (error() && !loaded()) {
     <div class="state error" role="alert">
       <h3>Unable to load {{ kind.toLowerCase() }} jobs</h3>
       <p>{{ error() }}</p>
@@ -218,8 +216,8 @@
 <div class="page-note">
   <p>
     {{
-      error()
-        ? "Refresh failed; previous counters may be out of date."
+      error() && loaded()
+        ? "Refresh failed. Showing the last available data."
         : refreshedAt()
           ? "Updated at " + refreshedAt()
           : "Waiting for data"
