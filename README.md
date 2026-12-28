@@ -42,9 +42,18 @@ The idea is simple: upload and manage documents, automatically parse their conte
 
 3. **Create a `.env` file using `.env.example` as a template.**
 
-   Fill in the required values, including your VLM API key under `PARSING_MODEL_API_KEY`.
+   The local setup is configured for **OpenRouter**. Create an OpenRouter API key, then use it for the model-related variables below. The same key can be used for parsing, Graph RAG and the agent.
 
-   The current implementation uses **OpenRouter**. Support for other providers exposing an OpenAI-compatible API is planned.
+   | Service | Variable to set | Description |
+   | --- | --- | --- |
+   | MySQL | `MYSQL_ROOT_PASSWORD` | Choose a strong password for the local MySQL root account. |
+   | MySQL | `MYSQL_DATABASE` | Choose a database name, for example `intelligent_sharepoint`. |
+   | Parser | `PARSING_MODEL_API_KEY` | Your OpenRouter API key. The parser uses it to send PDF pages to its configured vision model. |
+   | Graph RAG | `LLM_PROVIDER`, `LLM_MODEL`, `LLM_ENDPOINT`, `LLM_API_KEY` | Keep the provider as `custom`, the endpoint as `https://openrouter.ai/api/v1`, and the example model unless you choose another model available through OpenRouter. Set `LLM_API_KEY` to your OpenRouter key. |
+   | Graph RAG | `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_API_KEY` | Keep the provider as `custom` and the example embedding model, or choose another compatible OpenRouter embedding model. Set `EMBEDDING_API_KEY` to your OpenRouter key. |
+   | Neo4j | `GRAPH_DATABASE_PROVIDER`, `GRAPH_DATABASE_URL`, `GRAPH_DATABASE_NAME`, `GRAPH_DATABASE_USERNAME` | Keep the template values for the local Compose setup: `neo4j`, `bolt://neo4j:7687`, `neo4j`, and `neo4j`. |
+   | Neo4j | `GRAPH_DATABASE_PASSWORD` | Choose a strong password. The Compose setup also uses this value to initialize Neo4j. |
+   | Agent | `AGENT_MODEL`, `AGENT_MODEL_API_KEY` | Keep the example model or choose another model available through OpenRouter. Set `AGENT_MODEL_API_KEY` to your OpenRouter key. |
 
 4. **Build and start the application:**
 

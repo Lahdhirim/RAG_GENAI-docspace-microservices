@@ -25,13 +25,7 @@ This also starts Redis and Neo4j. Start the [full stack](../../../README.md#runn
 
 Open the [API docs](http://localhost:8002/docs) or [Neo4j Browser](http://localhost:7474).
 
-## Search and inspect the graph
-
-To search the ingested passages, try a short phrase in the language of your documents.
-
-```sh
-curl -G http://localhost:8002/search --data-urlencode "text=payment terms" -d "top_k=5"
-```
+## API
 
 | Endpoint | What it does |
 | --- | --- |
@@ -44,7 +38,5 @@ curl -G http://localhost:8002/search --data-urlencode "text=payment terms" -d "t
 
 ## Known limitations
 
-- A job times out after 10 minutes.
 - If ingestion fails, every queued document in the batch is marked as failed.
 - There is no endpoint to delete a document from the graph.
-- The API has no authentication.

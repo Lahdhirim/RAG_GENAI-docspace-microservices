@@ -27,15 +27,7 @@ The worker selects the oldest eligible documents first. By default, it sends up 
 
 A full batch can start while parsing continues. A smaller batch waits until no parsing jobs are queued or running and no eligible files are waiting for parsing.
 
-Change `document_manager.graph_ingestion_batch_size` in [config/local.yaml](../../../config/local.yaml) to adjust the batch size. The file is copied into the image, so rebuild afterwards.
-
-```sh
-docker compose up -d --build doc-manager-api doc_manager_worker
-```
-
-## Local API
-
-Try the endpoints in [Swagger UI](http://localhost:8000/docs).
+## API
 
 | GET endpoint | Response |
 | --- | --- |
