@@ -12,7 +12,7 @@ from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling.pipeline.vlm_pipeline import VlmPipeline
 from utils.logger import create_logger
 
-from config import DATA_DIR
+from config import DATA_DIR, MODEL_NAME, PROVIDER_BASE_URL
 
 logger = create_logger("parser_worker", "logs/parser_worker.log")
 
@@ -29,10 +29,10 @@ if not PARSING_MODEL_API_KEY:
     raise ValueError("PARSING_MODEL_API_KEY is not set in the environment.")
 
 
-# Check if OpenRouter is available
+# Check if provider is available
 try:
     response = requests.get(
-        url="https://openrouter.ai/api/v1/models",
+        url=f"{PROVIDER_BASE_URL}/models",
     )
     if response.status_code != 200:
         logger.error(f"OpenRouter API returned status code {response.status_code}")
@@ -47,10 +47,10 @@ except Exception as e:
 vlm_options = VlmConvertOptions.from_preset(
     "qwen",
     engine_options=ApiVlmEngineOptions(
-        url="https://openrouter.ai/api/v1/chat/completions",
+        url=f"{PROVIDER_BASE_URL}/chat/completions",
         headers={"Authorization": f"Bearer {PARSING_MODEL_API_KEY}"},
         params={
-            "model": "qwen/qwen3-vl-8b-instruct",
+            "model": MODEL_NAME,
             "temperature": 0.0,
             "max_tokens": 8192,
         },
