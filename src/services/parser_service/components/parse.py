@@ -41,6 +41,8 @@ if not MODEL_NAME:
 try:
     response = requests.get(
         url=f"{PROVIDER_BASE_URL}/models",
+        headers={"Authorization": f"Bearer {PARSING_MODEL_API_KEY}"},
+        timeout=10,
     )
     if response.status_code != 200:
         logger.error(f"Provider API returned status code {response.status_code}")
