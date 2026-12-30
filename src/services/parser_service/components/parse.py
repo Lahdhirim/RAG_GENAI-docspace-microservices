@@ -35,12 +35,12 @@ try:
         url=f"{PROVIDER_BASE_URL}/models",
     )
     if response.status_code != 200:
-        logger.error(f"OpenRouter API returned status code {response.status_code}")
+        logger.error(f"Provider API returned status code {response.status_code}")
         raise ValueError("VLM/LLM service is not running properly.")
     else:
-        logger.info("OpenRouter API is available.")
+        logger.info("Provider API is available.")
 except Exception as e:
-    logger.error(f"Error while checking OpenRouter API: {e}")
+    logger.error(f"Error while checking Provider API: {e}")
     raise ValueError("VLM/LLM service is not running.") from e
 
 # Initialize the DocumentConverter instance
