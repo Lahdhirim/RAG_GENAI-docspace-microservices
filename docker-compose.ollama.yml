@@ -26,24 +26,52 @@ services:
         ollama show qwen3-embedding:0.6b || ollama pull qwen3-embedding:0.6b
   
   parsing_worker:
+    deploy:
+      replicas: 1
     depends_on:
       ollama-init:
         condition: service_completed_successfully
+    environment:
+      PARSING_MODEL_API_KEY: ""
 
   graph_worker:
     depends_on:
       ollama-init:
         condition: service_completed_successfully
+    environment:
+      LLM_PROVIDER: "ollama"
+      LLM_MODEL: "qwen3.5:4b"
+      LLM_ENDPOINT: "http://ollama:11434"
+      LLM_API_KEY: "HappyNewYear2027!"
+      EMBEDDING_PROVIDER: "ollama"
+      EMBEDDING_MODEL: "qwen3-embedding:0.6b"
+      EMBEDDING_ENDPOINT: "http://ollama:11434/api/embed"
+      EMBEDDING_DIMENSIONS: "1024"
+      EMBEDDING_API_KEY: "HappyNewYear2027!"
 
   graph_api:
     depends_on:
       ollama-init:
         condition: service_completed_successfully
+    environment:
+      LLM_PROVIDER: "ollama"
+      LLM_MODEL: "qwen3.5:4b"
+      LLM_ENDPOINT: "http://ollama:11434"
+      LLM_API_KEY: "HappyNewYear2027!"
+      EMBEDDING_PROVIDER: "ollama"
+      EMBEDDING_MODEL: "qwen3-embedding:0.6b"
+      EMBEDDING_ENDPOINT: "http://ollama:11434/api/embed"
+      EMBEDDING_DIMENSIONS: "1024"
+      EMBEDDING_API_KEY: "HappyNewYear2027!"
 
   agent_service:
     depends_on:
       ollama-init:
         condition: service_completed_successfully
+    environment:
+      AGENT_MODEL: "ollama/qwen3.5:4b"
+      AGENT_MODEL_API_KEY: ""
+      OPENCODE_ENABLE_EXA: "0"
 
 volumes:
   ollama_data:
