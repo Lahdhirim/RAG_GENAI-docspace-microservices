@@ -24,6 +24,17 @@ The Angular development server uses [proxy.conf.cjs](proxy.conf.cjs) and [agent.
 | `POST /visualize_graph` | `graph_api:8002` |
 | `/api/agent/sessions` and its subroutes | `agent_service:4096` |
 
+## Codex-assisted development
+
+The frontend is entirely developed by **OpenAI Codex**, allowing me to focus on the Python backend and infrastructure while leveraging AI-assisted development for the frontend.
+
+Codex was given the following instructions:
+- Build a modern and responsive Angular application.
+- Integrate the existing FastAPI endpoints.
+- Keep all frontend code strictly within the app/ directory.
+- Do not modify the backend, Docker configuration, or other services.
+- Submit all frontend changes through a dedicated GitHub Pull Request for review.
+
 ## Known limitations
 
 - There is no upload button or sign-in.

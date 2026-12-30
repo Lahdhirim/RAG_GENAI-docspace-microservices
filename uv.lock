@@ -79,6 +79,7 @@ dependencies = [
     { name = "fastmcp" },
     { name = "mysql-connector-python" },
     { name = "neo4j" },
+    { name = "requests" },
     { name = "shared" },
 ]
 
@@ -88,6 +89,7 @@ requires-dist = [
     { name = "fastmcp", specifier = ">=4.2.10" },
     { name = "mysql-connector-python", specifier = ">=26.10.0" },
     { name = "neo4j", specifier = ">=5.26.0" },
+    { name = "requests", specifier = ">=2.34.2" },
     { name = "shared", editable = "src/shared" },
 ]
 
