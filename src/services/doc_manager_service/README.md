@@ -32,6 +32,7 @@ A full batch can start while parsing continues. A smaller batch waits until no p
 | GET endpoint | Response |
 | --- | --- |
 | `/health` | API status |
+| `/ready` | Database status (`503` when MySQL is unreachable) |
 | `/documents` | All tracked documents, including missing files |
 | `/parsing_statuses` | Parsing jobs with filenames |
 | `/graph_statuses` | Graph jobs with filenames |

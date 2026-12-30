@@ -4,6 +4,7 @@ document_manager:
   mysql:
     host: "${MYSQL_HOST}"
     port: 3306
+    pool_size: 10
     user: "${MYSQL_USER}"
     password: "${MYSQL_ROOT_PASSWORD}"
     database: "${MYSQL_DATABASE}"
