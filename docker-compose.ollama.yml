@@ -1,0 +1,85 @@
+services:
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    restart: always
+    gpus: all
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ollama-init:
+    image: ollama/ollama:0.40.26
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama show qwen3.5:4b || ollama pull qwen3.5:4b
+        ollama show qwen3-embedding:0.6b || ollama pull qwen3-embedding:0.6b
+  
+  parsing_worker:
+    deploy:
+      replicas: 1
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+    environment:
+      PARSING_MODEL_API_KEY: "HappyNewYear2027!"
+      MODEL_NAME: "qwen3.5:4b"
+      PROVIDER_BASE_URL: "http://ollama:11434/v1"
+
+  graph_worker:
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+    environment:
+      LLM_PROVIDER: "ollama"
+      LLM_MODEL: "qwen3.5:4b"
+      LLM_ENDPOINT: "http://ollama:11434"
+      LLM_API_KEY: "HappyNewYear2027!"
+      EMBEDDING_PROVIDER: "ollama"
+      EMBEDDING_MODEL: "qwen3-embedding:0.6b"
+      EMBEDDING_ENDPOINT: "http://ollama:11434/api/embed"
+      EMBEDDING_DIMENSIONS: "1024"
+      EMBEDDING_API_KEY: "HappyNewYear2027!"
+
+  graph_api:
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+    environment:
+      LLM_PROVIDER: "ollama"
+      LLM_MODEL: "qwen3.5:4b"
+      LLM_ENDPOINT: "http://ollama:11434"
+      LLM_API_KEY: "HappyNewYear2027!"
+      EMBEDDING_PROVIDER: "ollama"
+      EMBEDDING_MODEL: "qwen3-embedding:0.6b"
+      EMBEDDING_ENDPOINT: "http://ollama:11434/api/embed"
+      EMBEDDING_DIMENSIONS: "1024"
+      EMBEDDING_API_KEY: "HappyNewYear2027!"
+
+  agent_service:
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+    environment:
+      AGENT_PROVIDER: "ollama"
+      AGENT_MODEL: "qwen3.5:4b"
+      AGENT_MODEL_API_KEY: "HappyNewYear2027!"
+      AGENT_BASE_URL: "http://ollama:11434/v1"
+      AGENT_WEB: "deny"
+      OPENCODE_ENABLE_EXA: "0"
+      OPENCODE_DISABLE_MODELS_FETCH: "1"
+      OPENCODE_DISABLE_AUTOUPDATE: "1"
+      OPENCODE_DISABLE_DEFAULT_PLUGINS: "1"
+
+volumes:
+  ollama_data:

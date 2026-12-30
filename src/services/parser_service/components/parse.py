@@ -23,34 +23,44 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 # Validate environment variables
+PROVIDER_BASE_URL = os.getenv("PROVIDER_BASE_URL", None)
+if not PROVIDER_BASE_URL:
+    logger.error("PROVIDER_BASE_URL is not set in the environment.")
+    raise ValueError("PROVIDER_BASE_URL is not set in the environment.")
 PARSING_MODEL_API_KEY = os.getenv("PARSING_MODEL_API_KEY", None)
 if not PARSING_MODEL_API_KEY:
     logger.error("PARSING_MODEL_API_KEY is not set in the environment.")
     raise ValueError("PARSING_MODEL_API_KEY is not set in the environment.")
+MODEL_NAME = os.getenv("MODEL_NAME", None)
+if not MODEL_NAME:
+    logger.error("MODEL_NAME is not set in the environment.")
+    raise ValueError("MODEL_NAME is not set in the environment.")
 
 
-# Check if OpenRouter is available
+# Check if provider is available
 try:
     response = requests.get(
-        url="https://openrouter.ai/api/v1/models",
+        url=f"{PROVIDER_BASE_URL}/models",
+        headers={"Authorization": f"Bearer {PARSING_MODEL_API_KEY}"},
+        timeout=10,
     )
     if response.status_code != 200:
-        logger.error(f"OpenRouter API returned status code {response.status_code}")
+        logger.error(f"Provider API returned status code {response.status_code}")
         raise ValueError("VLM/LLM service is not running properly.")
     else:
-        logger.info("OpenRouter API is available.")
+        logger.info("Provider API is available.")
 except Exception as e:
-    logger.error(f"Error while checking OpenRouter API: {e}")
+    logger.error(f"Error while checking Provider API: {e}")
     raise ValueError("VLM/LLM service is not running.") from e
 
 # Initialize the DocumentConverter instance
 vlm_options = VlmConvertOptions.from_preset(
     "qwen",
     engine_options=ApiVlmEngineOptions(
-        url="https://openrouter.ai/api/v1/chat/completions",
+        url=f"{PROVIDER_BASE_URL}/chat/completions",
         headers={"Authorization": f"Bearer {PARSING_MODEL_API_KEY}"},
         params={
-            "model": "qwen/qwen3-vl-8b-instruct",
+            "model": MODEL_NAME,
             "temperature": 0.0,
             "max_tokens": 8192,
         },
