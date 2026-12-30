@@ -1,8 +1,10 @@
 import logging
 
-from database.connection import connection, cursor
+from database.connection import pool
 
 logger = logging.getLogger("database")
+connection = pool.get_connection()
+cursor = connection.cursor()
 
 # Create the documents table
 documents_creation_query = """
@@ -114,6 +116,6 @@ except Exception as e:
     raise e
 
 
-# Close the cursor and connection to the database
+# Close the cursor and return the connection to the pool
 cursor.close()
 connection.close()

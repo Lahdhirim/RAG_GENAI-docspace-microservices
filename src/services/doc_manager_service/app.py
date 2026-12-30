@@ -1,8 +1,8 @@
 from pathlib import Path
-from threading import Lock
 from typing import Literal
 
 from database.queries import (
+    check_database_query,
     get_document_query,
     get_documents_query,
     get_graph_statuses_query,
@@ -12,11 +12,15 @@ from database.queries import (
 from fastapi import FastAPI, HTTPException, Query
 from fastapi import Path as ApiPath
 from fastapi.responses import FileResponse
+from utils.logger import create_logger
 
 from config import DATA_DIR
 
+logger = create_logger("doc_manager_api", "logs/doc_manager_api.log")
+
+# Initialize FastAPI app
 app = FastAPI()
-database_lock = Lock()
+logger.info("[DOCUMENT MANAGER SERVICE] Starting document manager service.")
 
 
 @app.get("/")
@@ -31,28 +35,61 @@ def health_check():
     return {"status": "OK"}
 
 
+@app.get("/ready")
+def readiness_check():
+    """Return whether the API can query the database."""
+    try:
+        check_database_query()
+        return {"status": "OK"}
+
+    except Exception as e:
+        logger.error(f"[READY] Database is not reachable: {e}")
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+
+
 @app.get("/documents")
 def get_documents():
     """Return all documents stored in the database."""
-    with database_lock:
+    logger.info("[GET DOCUMENTS] Fetching all documents.")
+    try:
         documents = get_documents_query()
-    return {"documents": documents}
+        logger.info(f"[GET DOCUMENTS] Retrieved {len(documents)} documents.")
+        return {"documents": documents}
+
+    except Exception as e:
+        logger.error(f"[GET DOCUMENTS] Error retrieving documents: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error.")
 
 
 @app.get("/parsing_statuses")
 def parsing_statuses():
     """Return all parsing jobs with their document filename."""
-    with database_lock:
+    logger.info("[GET PARSING STATUSES] Fetching all parsing statuses.")
+    try:
         parsing_statuses = get_parsing_statuses_query()
-    return {"statuses": parsing_statuses}
+        logger.info(
+            f"[GET PARSING STATUSES] Retrieved {len(parsing_statuses)} statuses."
+        )
+        return {"statuses": parsing_statuses}
+
+    except Exception as e:
+        logger.error(f"[GET PARSING STATUSES] Error retrieving parsing statuses: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error.")
 
 
 @app.get("/graph_statuses")
 def graph_statuses():
     """Return all graph jobs with their document filename."""
-    with database_lock:
+    logger.info("[GET GRAPH STATUSES] Fetching all graph statuses.")
+
+    try:
         graph_statuses = get_graph_statuses_query()
-    return {"statuses": graph_statuses}
+        logger.info(f"[GET GRAPH STATUSES] Retrieved {len(graph_statuses)} statuses.")
+        return {"statuses": graph_statuses}
+
+    except Exception as e:
+        logger.error(f"[GET GRAPH STATUSES] Error retrieving graph statuses: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error.")
 
 
 MAX_PREVIEW_BYTES = 50 * 1024 * 1024
@@ -65,13 +102,16 @@ def preview_document(
     job_id: str | None = Query(default=None, min_length=1, max_length=64),
 ):
     """Serve the original PDF or the generated Markdown of a document for preview."""
+    logger.info(
+        f"[PREVIEW DOCUMENT] Fetching preview for document_id={document_id}, kind={kind}, job_id={job_id}."
+    )
+
     unavailable = (
         "This document is currently unavailable."
         if kind == "original"
         else "Markdown is not available for this document."
     )
-    with database_lock:
-        document = get_document_query(document_id)
+    document = get_document_query(document_id)
     if document is None:
         raise HTTPException(status_code=404, detail=unavailable)
 
@@ -82,8 +122,7 @@ def preview_document(
         path = root / document.relative_path
         extension, media_type = ".pdf", "application/pdf"
     else:
-        with database_lock:
-            stored_path = get_markdown_path_query(document_id, job_id)
+        stored_path = get_markdown_path_query(document_id, job_id)
         if not stored_path:
             raise HTTPException(status_code=404, detail=unavailable)
         root = DATA_DIR / "silver"
