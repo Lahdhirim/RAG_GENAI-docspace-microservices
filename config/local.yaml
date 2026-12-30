@@ -13,8 +13,6 @@ document_manager:
 
 parser:
   data_dir: /app/data
-  provider_base_url: "https://openrouter.ai/api/v1"
-  model_name: "qwen/qwen3-vl-8b-instruct"
   redis_url: redis://redis:6379/0
 
 graph_rag:

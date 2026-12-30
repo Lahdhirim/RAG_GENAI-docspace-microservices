@@ -14,6 +14,4 @@ def initialize_config() -> dict:
 # TODO: Replace config settings by Pydantic for better validation
 settings = initialize_config()
 DATA_DIR = Path(settings.get("data_dir"))
-PROVIDER_BASE_URL = settings.get("provider_base_url")
-MODEL_NAME = settings.get("model_name")
 REDIS_URL = settings.get("redis_url")

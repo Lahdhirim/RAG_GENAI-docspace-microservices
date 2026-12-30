@@ -32,7 +32,9 @@ services:
       ollama-init:
         condition: service_completed_successfully
     environment:
-      PARSING_MODEL_API_KEY: ""
+      PARSING_MODEL_API_KEY: "HappyNewYear2027!"
+      MODEL_NAME: "qwen3.5:4b"
+      PROVIDER_BASE_URL: "http://ollama:11434/v1"
 
   graph_worker:
     depends_on:
@@ -69,9 +71,15 @@ services:
       ollama-init:
         condition: service_completed_successfully
     environment:
-      AGENT_MODEL: "ollama/qwen3.5:4b"
-      AGENT_MODEL_API_KEY: ""
+      AGENT_PROVIDER: "ollama"
+      AGENT_MODEL: "qwen3.5:4b"
+      AGENT_MODEL_API_KEY: "HappyNewYear2027!"
+      AGENT_BASE_URL: "http://ollama:11434/v1"
+      AGENT_WEB: "deny"
       OPENCODE_ENABLE_EXA: "0"
+      OPENCODE_DISABLE_MODELS_FETCH: "1"
+      OPENCODE_DISABLE_AUTOUPDATE: "1"
+      OPENCODE_DISABLE_DEFAULT_PLUGINS: "1"
 
 volumes:
   ollama_data:

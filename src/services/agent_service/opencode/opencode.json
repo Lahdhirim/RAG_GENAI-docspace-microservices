@@ -1,10 +1,17 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "{env:AGENT_MODEL}",
+  "model": "{env:AGENT_PROVIDER}/{env:AGENT_MODEL}",
+  "enabled_providers": ["{env:AGENT_PROVIDER}"],
+  "share": "disabled",
   "provider": {
-    "openrouter": {
+    "{env:AGENT_PROVIDER}": {
+      "npm": "@ai-sdk/openai-compatible",
       "options": {
-        "apiKey": "{env:AGENT_MODEL_API_KEY}"
+        "apiKey": "{env:AGENT_MODEL_API_KEY}",
+        "baseURL": "{env:AGENT_BASE_URL}"
+      },
+      "models": {
+        "{env:AGENT_MODEL}": {}
       }
     }
   },
@@ -20,6 +27,9 @@
   },
   "permission": {
     "bash": "deny",
-    "edit": "deny"
+    "edit": "deny",
+    "webfetch": "{env:AGENT_WEB}",
+    "websearch": "{env:AGENT_WEB}",
+    "codesearch": "{env:AGENT_WEB}"
   }
 }

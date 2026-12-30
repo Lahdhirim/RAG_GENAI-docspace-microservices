@@ -12,7 +12,7 @@ from docling.document_converter import DocumentConverter, PdfFormatOption
 from docling.pipeline.vlm_pipeline import VlmPipeline
 from utils.logger import create_logger
 
-from config import DATA_DIR, MODEL_NAME, PROVIDER_BASE_URL
+from config import DATA_DIR
 
 logger = create_logger("parser_worker", "logs/parser_worker.log")
 
@@ -23,10 +23,18 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 # Validate environment variables
+PROVIDER_BASE_URL = os.getenv("PROVIDER_BASE_URL", None)
+if not PROVIDER_BASE_URL:
+    logger.error("PROVIDER_BASE_URL is not set in the environment.")
+    raise ValueError("PROVIDER_BASE_URL is not set in the environment.")
 PARSING_MODEL_API_KEY = os.getenv("PARSING_MODEL_API_KEY", None)
 if not PARSING_MODEL_API_KEY:
     logger.error("PARSING_MODEL_API_KEY is not set in the environment.")
     raise ValueError("PARSING_MODEL_API_KEY is not set in the environment.")
+MODEL_NAME = os.getenv("MODEL_NAME", None)
+if not MODEL_NAME:
+    logger.error("MODEL_NAME is not set in the environment.")
+    raise ValueError("MODEL_NAME is not set in the environment.")
 
 
 # Check if provider is available
